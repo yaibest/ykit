@@ -15,6 +15,8 @@ looks and moves the same in both.
 - `cuikit/split.h`: a split that opens, closes, maximizes and floats when narrow; `cuikit/stack.h`: a column's
   sections (a folding header or a title, a body of its own height, the rest, or dragged).
 - `cuikit/metrics.h`: the sizes (rows, buttons, text), Winc's.
+- `cuikit/tray.h`: a tray icon and its menu (macOS's menu bar, Windows' notification area; none on Linux yet),
+  beside a CUI window (its loop delivers the clicks) or alone (`kit_tray_run`). Moved here from ycode's `os/tray`.
 
 ## Use
 
