@@ -1,0 +1,33 @@
+cui-kit
+Copyright 2026 The ycode Authors
+
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+This product includes code translated from Winc (https://github.com/DEEIX-AI/Winc):
+
+    winc
+    Copyright 2026 Chenyme and DEEIX AI
+
+    Licensed under the Apache License, Version 2.0. You may obtain a copy of the
+    License at https://www.apache.org/licenses/LICENSE-2.0
+
+Everything below comes from Winc at commit ad6d8bf5af34df2c0a58789709ed9d810d827a73
+(2026-11-24) or earlier, when Winc was licensed under Apache-2.0. Winc is
+licensed under GPL-3.0-or-later from commit be2eb96c (2026-11-28, version 0.2.0);
+nothing here comes from that or any later version.
+
+Files translated from Winc, all modified (rewritten in C), each naming its
+source at the top:
+
+    src/theme.c, include/cuikit/theme.h         crates/winc-app/src/theme.rs, theme/winc.rs
+    include/cuikit/metrics.h, src/look.c        crates/winc-app/src/theme.rs (sizes)
+    src/motion.c                                crates/winc-app/src/app/animation.rs
+    src/icons.c, include/cuikit/icons.h         crates/winc-app/src/icons.rs, icons/settings.rs
+    src/stroke.c                                crates/winc-render/src/draw/canvas.rs
+    src/textfit.c                               crates/winc-app/src/view.rs (fit, ellipsize), app/workspace/tab_names.rs
+    src/host.c (ui_text_top, ui_icon_center_y)  crates/winc-app/src/view.rs (ui_baseline, optical_center)
+    src/kit.c, src/widgets.c, src/controls.c,   crates/winc-app/src/view.rs (draw_button, draw_toggle, field_box,
+    include/cuikit/kit.h                        draw_card), view/workspace/sidebar.rs (rows), view/popup_menu.rs
+
+The kit was written for ycode (https://github.com/yaibest/ycode) and taken out of
+it on 2026-12-19, its history kept there.

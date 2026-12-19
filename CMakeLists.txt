@@ -1,0 +1,15 @@
+# cui-kit: components, looks and layout parts over CUI (https://github.com/yaibest/cui-kit). C99; needs a target "cui"
+# (CUI's) from the parent project. add_subdirectory(third_party/cui-kit) and link cuikit.
+cmake_minimum_required(VERSION 3.16)
+project(cuikit C)
+if(NOT TARGET cui)
+    message(FATAL_ERROR "cui-kit: add CUI first (a target named cui)")
+endif()
+file(GLOB CUIKIT_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
+add_library(cuikit STATIC ${CUIKIT_SOURCES})
+set_target_properties(cuikit PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+target_include_directories(cuikit PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(cuikit PUBLIC cui)
+if(NOT MSVC)
+    target_link_libraries(cuikit PUBLIC m)
+endif()
