@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.3.0 (2026-12-20)
+
+- `ykit/tree.h`: a tree's row (`kit_tree_row_paint`: band, indent guides, chevron, the program's icon, the label, a
+  letter or a dot at the right; `kit_tree_guides`, `kit_tree_icon_x`, `kit_tree_label_x`). From ycode's file tree,
+  drawn byte for byte the same.
+
 ## 0.2.1 (2026-12-20)
 
 - No `yc_` name left inside: the kit calls its own `kit__snprintf` directly.
