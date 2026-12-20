@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.5.0 (2026-12-20)
+
+- `ykit/dockbar.h`: the bottom Dock's handle (`kit_dock_handle_paint`: dots in the program's colors, breathing while
+  running, "+N", lit, a ring going out, as a notch) and its slots while a tile is dragged (`kit_slot_nearest`,
+  `kit_slot_x_at`). From ycode's Dock, drawn the same. (The Dock's tiles and rail, `kit_tile`, `kit_dock_*`, and the
+  panes, `split.h`, `stack.h`, were YKit's already.)
+
 ## 0.4.0 (2026-12-20)
 
 - `ykit/tabs.h`: a strip's tab (`kit_tab_paint`, `kit_tab_lift_paint` for the one dragged, `kit_tab_width`,
