@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.4.0 (2026-12-20)
+
+- `ykit/tabs.h`: a strip's tab (`kit_tab_paint`, `kit_tab_lift_paint` for the one dragged, `kit_tab_width`,
+  `kit_tab_close_rect`, `KIT_TAB_CHROME`, `KIT_TAB_DIVIDER`); the icon is the program's. From ycode's tab strip, drawn the
+  same.
+
 ## 0.3.0 (2026-12-20)
 
 - `ykit/tree.h`: a tree's row (`kit_tree_row_paint`: band, indent guides, chevron, the program's icon, the label, a
