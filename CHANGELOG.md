@@ -2,6 +2,10 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.2.1 (2026-12-20)
+
+- No `yc_` name left inside: the kit calls its own `kit__snprintf` directly.
+
 ## 0.2.0 (2026-12-20)
 
 - Renamed: the repository `cui-kit` is `ykit` (GitHub redirects the old URL), the CMake target `cuikit` is `ykit`,

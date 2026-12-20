@@ -22,7 +22,7 @@ typedef struct { float r, g, b, a; } kit_color;   /* sRGB, not premultiplied, 0.
 
 enum { KIT_SC_TEXT, KIT_SC_KEYWORD, KIT_SC_BUILTIN, KIT_SC_STRING, KIT_SC_NUMBER, KIT_SC_COMMENT,
        KIT_SC_FUNCTION, KIT_SC_DECORATOR, KIT_SC_PROPERTY, KIT_SC_COUNT };
-/* One color for each of the lexer's token kinds (yc_tok_kind, syntax/syntax.h, in its order; syncolor.c checks the
+/* One color for each of the lexer's token kinds (yb_tok_kind, ybase's syntax/syntax.h, in its order; syncolor.c checks the
  * count): text, keyword, builtin, type, string, escape, number, comment, function, decorator, property, variable,
  * tag, attribute, heading, emphasis, strong, link, inserted, deleted, warning. */
 #define KIT_TOKEN_COLORS 21
@@ -64,7 +64,7 @@ typedef struct {
     kit_diff_shade diff_modified, diff_added, diff_deleted;
     kit_badge_colors badges[KIT_BADGE_COLORS];
     kit_color syntax[KIT_SC_COUNT];
-    kit_color tok[KIT_TOKEN_COLORS];   /* by yc_tok_kind: the theme's own, else the syntax color it shares */
+    kit_color tok[KIT_TOKEN_COLORS];   /* by yb_tok_kind: the theme's own, else the syntax color it shares */
     kit_color ansi[16];
 } kit_palette;
 

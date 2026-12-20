@@ -20,7 +20,6 @@ int kit__snprintf(char *out, size_t cap, const char *fmt, ...)
     __attribute__((format(printf, 3, 4)))
 #endif
     ;
-#define yc_snprintf kit__snprintf
 
 /* the host's, when it gave them (kit_set_host) */
 bool kit__has_brand(const char *name);
