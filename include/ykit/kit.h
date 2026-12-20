@@ -1,5 +1,5 @@
 /* ycode's components over CUI: the pieces the views share, each drawing from the theme (theme.h's
- * palette through ui_pal, metrics.h's sizes), so a part looks the same wherever it is and follows a
+ * palette through kit_pal, metrics.h's sizes), so a part looks the same wherever it is and follows a
  * theme switch. Views build rows, fields, buttons, headers and popovers from here instead of
  * painting their own; CUI's own widgets are for what this does not cover.
  *
@@ -19,11 +19,11 @@
  *
  * The looks follow Winc's (crates/winc-app/src/view.rs draw_button, draw_toggle, field_box,
  * draw_card; view/workspace/sidebar.rs rows; Apache-2.0). */
-#ifndef YC_KIT_H
-#define YC_KIT_H
+#ifndef KIT_KIT_H
+#define KIT_KIT_H
 
 #include <cui/cui.h>
-#include "cuikit/theme.h"   /* yc_color: kit_item_color */
+#include "ykit/theme.h"   /* kit_color: kit_item_color */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -40,7 +40,7 @@
  *   keys are on, the current branch): the accent's tint, lighter when the list does not have the keys
  * Selected wins over hovered. A pressed or open button (a toggle, a menu's trigger) is not an item:
  * it keeps selected_inactive. Alpha 0: nothing to draw. */
-yc_color kit_item_color(bool selected, bool focused, bool hovered);
+kit_color kit_item_color(bool selected, bool focused, bool hovered);
 /* an item's band in its own rectangle, a pixel above and below (rows in a popup, which pads them) */
 void kit_item_band(cui_ctx *ui, cui_rect r, bool selected, bool focused, bool hovered);
 /* a list row's band: as kit_item_band, 8 in from the row's ends (rows in a card) */
@@ -70,7 +70,7 @@ typedef struct kit_group_opts {
     float chevron_x, box_x;      /* from the row's left: the chevron's center, the box's center (0: 22, 37) */
     bool count_pill;             /* the count in a pill (the branch card's), else dim text */
     bool muted_title;            /* the title in the dim color (the branch card's), else muted */
-    float height;                /* 0: UI_TREE_ROW */
+    float height;                /* 0: KIT_TREE_ROW */
 } kit_group_opts;
 int kit_group_ex(cui_ctx *ui, const char *id, bool open, float *fold, const kit_group_opts *o);
 #define kit_group(ui, id, open, fold, ...) kit_group_ex((ui), (id), (open), (fold), &(kit_group_opts){ ._ = 0, __VA_ARGS__ })
@@ -112,7 +112,7 @@ typedef struct kit_tile {
     int64_t key;               /* the project: its animations remembered by it */
     unsigned parts;            /* what it shows: TILE_BIT(TILE_*)s (ui/kit/tilefx.h tile_parts), each in its own place */
     int count;                 /* TILE_WAITING: the number on its badge */
-    int color;                 /* its badge color, 0..YC_BADGE_COLORS-1 */
+    int color;                 /* its badge color, 0..KIT_BADGE_COLORS-1 */
     int look;                  /* KIT_TILE_SOLID, _PLAIN, _GRADIENT (PREF_DOCK_TILES) */
     char initials[44];         /* its letters, or the person's name for it (up to YC_TILE_LABEL characters, wrapped to fit) */
     bool active, hovered;
@@ -138,7 +138,7 @@ bool kit_dock_add(cui_ctx *ui, const char *label);   /* a "+" after the tiles (a
 void kit_dock_end(cui_ctx *ui);   /* self test: tiles prepared mid-animation, wakeups asked for, since the last call */
 
 /* a role's avatar (batch 8 J1): a circle in a badge color, an agent's mark or a first character on it */
-typedef struct kit_avatar { bool on; int color; char glyph[8]; char brand[64]; } kit_avatar;   /* color 0..YC_BADGE_COLORS-1; brand an agent id's mark ("" glyph) */
+typedef struct kit_avatar { bool on; int color; char glyph[8]; char brand[64]; } kit_avatar;   /* color 0..KIT_BADGE_COLORS-1; brand an agent id's mark ("" glyph) */
 void kit_paint_avatar(cui_ctx *ui, const kit_avatar *a, float cx, float cy, float d);
 int kit_test_avatars(bool reset);   /* self test: avatars painted since the last reset */
 
@@ -236,7 +236,7 @@ typedef struct kit_menu_item_opts {
     const char *shortcut;        /* a text at the right instead (an agent's detail, a count) */
     bool checked, disabled, danger;
     const char *brand;           /* an agent's id: its mark (a profile's base's) in the icon's place, a terminal icon when it has none */
-    int badge;                   /* 1..YC_BADGE_COLORS: a swatch of that badge color in the icon's place (a role's color) */
+    int badge;                   /* 1..KIT_BADGE_COLORS: a swatch of that badge color in the icon's place (a role's color) */
     const kit_avatar *avatar;    /* a role's avatar in the icon's place (copied) */
 } kit_menu_item_opts;
 bool kit_menu_item_ex(cui_ctx *ui, const char *label, const kit_menu_item_opts *o);
@@ -302,7 +302,7 @@ void kit_shimmer(cui_ctx *ui, const char *text);           /* the interface's te
  * span wide in line: draw(ui, color, u) paints the text in a color, called again for each slice under a clip; and a
  * fade into `under` over the last width px before right (text that does not fit) */
 void kit_paint_sweep(cui_ctx *ui, cui_rect line, float x, float span, float size, double now, void (*draw)(cui_ctx *ui, cui_color c, void *u), void *u);
-void kit_paint_fade_edge(cui_ctx *ui, cui_rect line, float right, float width, yc_color under);
+void kit_paint_fade_edge(cui_ctx *ui, cui_rect line, float right, float width, kit_color under);
 void kit_badge(cui_ctx *ui, const char *text, const char *icon);   /* a small label with a CUI icon */
 /* a centered message where a view has nothing to show; with an action, true when it was clicked */
 bool kit_empty(cui_ctx *ui, const char *title, const char *icon, const char *description, const char *action);
@@ -455,7 +455,7 @@ void kit_side_panel_end(cui_ctx *ui);
 /* ---- charts (charts.c) ---- */
 
 /* a series' color: the accent, then the theme's ANSI colors in turn; i < 0: "the rest" (dim) */
-yc_color kit_series_color(int i);
+kit_color kit_series_color(int i);
 /* a figure in a tile: its label, the value large with a small trend beside it (ntrend values, oldest first, 0 none), a
  * line under it (a change, a note) in a KIT_TONE_*; tip (NULL none) while the pointer is on the tile; width 0: as wide
  * as it is given */

@@ -1,7 +1,7 @@
 /* The kit's widgets (kit.h): CUI's widgets in ycode's look, so views never pick sizes or colors of
  * their own. Text in the theme's tones at 13 and 12; menus in the menu look (look.c); Winc's check
  * box (crates/winc-app/src/icons/search.rs checkbox, view/git/commit.rs the amend row, Apache-2.0). */
-#include "cuikit/kit.h"
+#include "ykit/kit.h"
 #include "kit_internal.h"
 #include <math.h>
 #include <stdio.h>
@@ -9,22 +9,22 @@
 
 /* ---- text ---- */
 
-static yc_color tone_color(int tone) {
-    const yc_palette *p = ui_pal();
+static kit_color tone_color(int tone) {
+    const kit_palette *p = kit_pal();
     switch (tone) {
     case KIT_TONE_MUTED: return p->text_muted;
     case KIT_TONE_DIM: return p->text_dim;
     case KIT_TONE_WARNING: return p->warning;
     case KIT_TONE_ERROR: return p->error;
     case KIT_TONE_ACCENT: return p->accent;
-    case KIT_TONE_ADDED: return p->git[YC_GIT_ADDED];
-    case KIT_TONE_DELETED: return p->git[YC_GIT_DELETED];
+    case KIT_TONE_ADDED: return p->git[KIT_GIT_ADDED];
+    case KIT_TONE_DELETED: return p->git[KIT_GIT_DELETED];
     default: return p->text;
     }
 }
 
 void kit_text_ex(cui_ctx *ui, const char *text, const kit_text_opts *o) {
-    cui_text(ui, text ? text : "", .size = o->small ? UI_FONT_SMALL : UI_FONT, .color = ui_c(tone_color(o->tone)),
+    cui_text(ui, text ? text : "", .size = o->small ? KIT_FONT_SMALL : KIT_FONT, .color = kit_c(tone_color(o->tone)),
              .font = o->mono ? CUI_FONT_MONO : o->medium ? CUI_FONT_MEDIUM : CUI_FONT_BODY, .width = o->fill ? CUI_FILL : CUI_FIT,
              .nowrap = o->nowrap, .align = o->center ? CUI_TEXT_CENTER : CUI_TEXT_START, .break_anywhere = o->anywhere);
 }
@@ -58,12 +58,12 @@ typedef struct { char brand[64]; } menu_mark;
 
 static void paint_menu_mark(cui_ctx *ui, cui_rect r, void *user) {
     const menu_mark *m = user;
-    ui_icon_brand(ui, m->brand, r.x + 1, r.y + 1, r.w - 2, ui_c(ui_pal()->text_muted));
+    ui_icon_brand(ui, m->brand, r.x + 1, r.y + 1, r.w - 2, kit_c(kit_pal()->text_muted));
 }
 
 static void paint_menu_badge(cui_ctx *ui, cui_rect r, void *user) {
     int c = *(const int *)user;
-    cui_draw_circle(ui, (cui_vec2){ r.x + r.w / 2, r.y + r.h / 2 }, r.w / 2 - 1, ui_c(ui_pal()->badges[(c - 1) % YC_BADGE_COLORS].bg));
+    cui_draw_circle(ui, (cui_vec2){ r.x + r.w / 2, r.y + r.h / 2 }, r.w / 2 - 1, kit_c(kit_pal()->badges[(c - 1) % KIT_BADGE_COLORS].bg));
 }
 
 static void paint_menu_avatar(cui_ctx *ui, cui_rect r, void *user) { kit_paint_avatar(ui, user, r.x + r.w / 2, r.y + r.h / 2, r.w); }
@@ -147,7 +147,7 @@ void kit_hover_card_rect_end(cui_ctx *ui) { cui_hover_card_end(ui); }
 /* a 1 px line in the middle of 9: boxes, not a canvas (a canvas takes the pointer, and every separator
  * of a menu would be one part with one id) */
 void kit_separator(cui_ctx *ui) {
-    cui_column(ui, .width = CUI_FILL, .height = CUI_PX(9), .pad_top = 4) { cui_box(ui, .width = CUI_FILL, .height = CUI_PX(1), .bg = ui_c(ui_pal()->border)) {} }
+    cui_column(ui, .width = CUI_FILL, .height = CUI_PX(9), .pad_top = 4) { cui_box(ui, .width = CUI_FILL, .height = CUI_PX(1), .bg = kit_c(kit_pal()->border)) {} }
 }
 
 void kit_toast(cui_ctx *ui, const char *text, int tone) {
@@ -171,7 +171,7 @@ void kit_alert(cui_ctx *ui, const char *title, const char *description, int tone
 void kit_menu_label(cui_ctx *ui, const char *text) { cui_menu_label(ui, text); }
 void kit_menu_keep_check_column(cui_ctx *ui) { cui_menu_keep_check_column(ui); }
 
-void kit_shimmer(cui_ctx *ui, const char *text) { cui_shimmer_text(ui, text, .size = UI_FONT); }
+void kit_shimmer(cui_ctx *ui, const char *text) { cui_shimmer_text(ui, text, .size = KIT_FONT); }
 
 void kit_badge(cui_ctx *ui, const char *text, const char *icon) { cui_badge(ui, text, .icon = icon, .size = CUI_SIZE_SM); }
 
@@ -197,12 +197,12 @@ typedef struct { int n; float row_h, indent, k; } skeleton_paint;
 
 static void paint_skeleton(cui_ctx *ui, cui_rect r, void *user) {
     const skeleton_paint *s = user;
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     static const float widths[] = { 0.62f, 0.44f, 0.71f, 0.38f, 0.55f, 0.66f };
     for (int i = 0; i < s->n; i++) {
         float y = r.y + (float)i * s->row_h + s->row_h / 2 - 4;
         float w = (r.w - s->indent - 16) * widths[i % 6];
-        cui_draw_rect(ui, (cui_rect){ r.x + s->indent, y, w, 8 }, CUI_CORNERS(4), ui_c(yc_alpha(p->hover, p->hover.a * s->k)));
+        cui_draw_rect(ui, (cui_rect){ r.x + s->indent, y, w, 8 }, CUI_CORNERS(4), kit_c(kit_alpha(p->hover, p->hover.a * s->k)));
     }
 }
 
@@ -230,8 +230,8 @@ typedef struct { int shape; float row_h, k; } skeleton_box_paint;
 static void paint_skeleton_box(cui_ctx *ui, cui_rect r, void *user) {
     const skeleton_box_paint *s = user;
     if (s->k <= 0) return;
-    const yc_palette *p = ui_pal();
-    cui_color c = ui_c(yc_alpha(p->hover, p->hover.a * s->k));
+    const kit_palette *p = kit_pal();
+    cui_color c = kit_c(kit_alpha(p->hover, p->hover.a * s->k));
     if (s->shape == KIT_SKELETON_BUBBLE) {   /* the user's message: a bubble at the right */
         float w = r.w * 0.55f, h = r.h - 8 > 24 ? r.h - 8 : 24;
         cui_draw_rect(ui, (cui_rect){ r.x + r.w - w, r.y + 4, w, h }, CUI_CORNERS(12), c);
@@ -270,13 +270,13 @@ typedef struct { char label[96]; bool on, hovered; } check_paint;
 
 static void paint_check(cui_ctx *ui, cui_rect r, void *user) {
     const check_paint *c = user;
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     float cy = r.y + r.h / 2;
     /* hovered: the box's outline and the text darker, no band (the box lines up with what is under it) */
-    yc_color border = yc_alpha(p->text_dim, p->text_dim.a * (c->hovered ? 1.0f : 0.55f));
-    ui_icon_checkbox(ui, r.x + 7, cy, c->on ? 1 : -1, ui_c(p->accent_fill), ui_c(border), ui_c(p->text_on_accent));
-    cui_draw_text(ui, CUI_FONT_BODY, UI_FONT_SMALL, (cui_vec2){ r.x + 21, ui_text_top(ui, CUI_FONT_BODY, UI_FONT_SMALL, r.y, r.h) },
-                  ui_c(c->hovered ? p->text : p->text_muted), c->label, -1);
+    kit_color border = kit_alpha(p->text_dim, p->text_dim.a * (c->hovered ? 1.0f : 0.55f));
+    kit_icon_checkbox(ui, r.x + 7, cy, c->on ? 1 : -1, kit_c(p->accent_fill), kit_c(border), kit_c(p->text_on_accent));
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ r.x + 21, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, r.y, r.h) },
+                  kit_c(c->hovered ? p->text : p->text_muted), c->label, -1);
 }
 
 bool kit_checkbox(cui_ctx *ui, const char *id, const char *label, bool *on) {
@@ -284,9 +284,9 @@ bool kit_checkbox(cui_ctx *ui, const char *id, const char *label, bool *on) {
     memset(&c, 0, sizeof c);
     yc_snprintf(c.label, sizeof c.label, "%s", label);
     c.on = *on;
-    c.hovered = ui_hovering(ui, id);
-    float w = 21 + cui_measure_text(ui, CUI_FONT_BODY, UI_FONT_SMALL, c.label, -1).width + 6;
-    bool clicked = ui_painted(ui, id, CUI_PX(w), CUI_PX(22), paint_check, &c, sizeof c).clicked;
+    c.hovered = kit_hovering(ui, id);
+    float w = 21 + cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, c.label, -1).width + 6;
+    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(22), paint_check, &c, sizeof c).clicked;
     if (clicked) *on = !*on;
     if (c.hovered) cui_set_cursor(ui, CUI_CURSOR_HAND);
     return clicked;
@@ -324,9 +324,9 @@ int kit_reply_actions(cui_ctx *ui, const char *id, const char *copy_text, int tr
     cui_row(ui, .gap = 2, .align = CUI_ALIGN_CENTER) {
         out = cui_response_actions(ui, "actions", .copy_text = copy_text, .no_regenerate = true, .no_share = true);
         if (tr != KIT_TR_OFF) {   /* translate: a square to stop it while it runs; lit while its translation is open */
-            const yc_palette *p = ui_pal();
+            const kit_palette *p = kit_pal();
             bool lit = tr == KIT_TR_OPEN || tr == KIT_TR_RUNNING;
-            cui_color c = tr == KIT_TR_ERROR ? ui_c(p->error) : lit ? ui_c(p->accent) : CUI_RGBA(0x00000000);
+            cui_color c = tr == KIT_TR_ERROR ? kit_c(p->error) : lit ? kit_c(p->accent) : CUI_RGBA(0x00000000);
             if (cui_icon_button(ui, tr == KIT_TR_RUNNING ? CUI_ICON_SQUARE : CUI_ICON_GLOBE, .variant = CUI_BUTTON_GHOST,
                                 .size = CUI_SIZE_SM, .tooltip = tr_tip, .selected = lit, .color = c))
                 out |= KIT_REPLY_TRANSLATE;
@@ -350,8 +350,8 @@ void kit_json_view(cui_ctx *ui, const char *id, const char *text) { cui_json_vie
 #define SWEEP_SLICES 8
 
 void kit_paint_sweep(cui_ctx *ui, cui_rect line, float x, float span, float size, double now, void (*draw)(cui_ctx *ui, cui_color c, void *u), void *u) {
-    const yc_palette *p = ui_pal();
-    cui_color base = ui_c(p->text_muted), hi = ui_c(p->text);
+    const kit_palette *p = kit_pal();
+    cui_color base = kit_c(p->text_muted), hi = kit_c(p->text);
     draw(ui, base, u);
     float band = size * 3.2f;
     double f = fmod(now, SWEEP_PERIOD) / SWEEP_PERIOD;
@@ -365,9 +365,9 @@ void kit_paint_sweep(cui_ctx *ui, cui_rect line, float x, float span, float size
     }
 }
 
-void kit_paint_fade_edge(cui_ctx *ui, cui_rect line, float right, float width, yc_color under) {
+void kit_paint_fade_edge(cui_ctx *ui, cui_rect line, float right, float width, kit_color under) {
     for (int k = 0; k < (int)width; k++)
-        cui_draw_rect(ui, (cui_rect){ right - width + (float)k, line.y + 1, 1, line.h - 2 }, CUI_CORNERS(0), ui_c(yc_alpha(under, under.a * ((float)k + 1) / width)));
+        cui_draw_rect(ui, (cui_rect){ right - width + (float)k, line.y + 1, 1, line.h - 2 }, CUI_CORNERS(0), kit_c(kit_alpha(under, under.a * ((float)k + 1) / width)));
 }
 
 /* a token count with its unit (CLAUDE.md: token counts shown so, from this one place): 980, 9.8K, 45.2K, 105K, 1M, 1.5B (one decimal under 100 of the unit, ".0" left
@@ -412,11 +412,11 @@ bool kit_dock_tile(cui_ctx *ui, const kit_tile *t, const char *label) {
 
 static void paint_dock_add(cui_ctx *ui, cui_rect r, void *user) {
     (void)user;
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     float d = fminf(r.w, r.h);
     cui_rect box = { r.x + (r.w - d) / 2, r.y + (r.h - d) / 2, d, d };
-    cui_draw_rect_border(ui, box, CUI_CORNERS(d * 0.28f), (cui_color){ 0 }, ui_c(p->separator), 1.5f);   /* (a tile's corners) */
-    cui_draw_icon(ui, CUI_ICON_PLUS, box, d * 0.45f, ui_c(p->text_muted));
+    cui_draw_rect_border(ui, box, CUI_CORNERS(d * 0.28f), (cui_color){ 0 }, kit_c(p->separator), 1.5f);   /* (a tile's corners) */
+    cui_draw_icon(ui, CUI_ICON_PLUS, box, d * 0.45f, kit_c(p->text_muted));
 }
 
 bool kit_dock_add(cui_ctx *ui, const char *label) {

@@ -1,6 +1,6 @@
-/* cuikit/tray.h where there is no tray (Linux until StatusNotifierItem): none. */
+/* ykit/tray.h where there is no tray (Linux until StatusNotifierItem): none. */
 #if !defined(__APPLE__) && !defined(_WIN32)
-#include "cuikit/tray.h"
+#include "ykit/tray.h"
 #include <stddef.h>
 
 bool kit_tray_init(const kit_tray_desc *desc) { (void)desc; return false; }

@@ -6,8 +6,8 @@
  *   - alone (desc.alone true): a process with no window (macOS: an accessory app, no Dock icon), kit_tray_run is its
  *     loop.
  * The main thread only; kit_tray_wake and kit_tray_stop from any thread. tray_mac.m, tray_win.c, tray_other.c. */
-#ifndef CUIKIT_TRAY_H
-#define CUIKIT_TRAY_H
+#ifndef YKIT_TRAY_H
+#define YKIT_TRAY_H
 #include <stdbool.h>
 
 #ifdef __cplusplus

@@ -1,5 +1,5 @@
 /* tilefx.h: a tile's state and one-shot animations, pure. */
-#include "cuikit/tilefx.h"
+#include "ykit/tilefx.h"
 #include <math.h>
 #include <string.h>
 

@@ -1,12 +1,12 @@
-/* cui-kit's own: what its files share. Not for applications (they include cuikit/look.h and cuikit/kit.h). */
-#ifndef CUIKIT_INTERNAL_H
-#define CUIKIT_INTERNAL_H
+/* ykit's own: what its files share. Not for applications (they include ykit/look.h and ykit/kit.h). */
+#ifndef YKIT_INTERNAL_H
+#define YKIT_INTERNAL_H
 
 #include <cui/cui.h>
-#include "cuikit/look.h"
-#include "cuikit/kit.h"
-#include "cuikit/split.h"
-#include "cuikit/stack.h"
+#include "ykit/look.h"
+#include "ykit/kit.h"
+#include "ykit/split.h"
+#include "ykit/stack.h"
 
 #include <stdarg.h>
 #include <stdbool.h>

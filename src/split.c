@@ -2,19 +2,19 @@
  * (batch 14 L2). Replaces what threadpage.c (the page and the panel; the drawer), botpage.c (the conversation
  * and the bot's panel) and chrome.c (the sidebar; the terminal under the content) each did on its own. */
 #include "kit_internal.h"
-#include "cuikit/split.h"
+#include "ykit/split.h"
 #include <assert.h>
 #include <math.h>
 #include <string.h>
 
 #define DEPTH 16       /* splits inside splits, built at once (the layout tree's, then a bot page, then its conversation's sub-agent panel); past it the
                         * deeper ones share a spare frame (their sizes may be off; the outer ones and the count stay right) */
-#define GRIP 5.0f      /* UI_DIV_GRIP's length */
+#define GRIP 5.0f      /* KIT_DIV_GRIP's length */
 #define DRAGS 8        /* dividers dragged or probed, by id; past it a new one is not remembered (not dragged, not probed) */
 
 typedef struct {
-    ui_split_opts o;
-    ui_split_info i;
+    kit_split_opts o;
+    kit_split_info i;
     float inner;         /* the divider inside the sized part (LINE 1, GRIP 5, else 0) */
     float gap_len;       /* the gap between the parts now */
     bool settled;        /* open, not maximizing, not whole: the divider is dragged */
@@ -42,7 +42,7 @@ static int slot(const char *id, bool make) {
     return -1;
 }
 
-int ui_split_test_squeezed(const char *side_id) {
+int kit_split_test_squeezed(const char *side_id) {
     int s = slot(side_id, false);
     if (s < 0) return 0;
     int n = slots[s].squeezed;
@@ -50,7 +50,7 @@ int ui_split_test_squeezed(const char *side_id) {
     return n;
 }
 
-float ui_split_test_span(const char *side_id) {
+float kit_split_test_span(const char *side_id) {
     int s = slot(side_id, false);
     if (s < 0) return 0;
     float v = slots[s].hi > slots[s].lo ? slots[s].hi - slots[s].lo : 0;
@@ -62,10 +62,10 @@ float ui_split_test_span(const char *side_id) {
 static void paint_grip(cui_ctx *ui, cui_rect r, void *user) {
     const bool *u = user;
     bool lit = u[0], vertical = u[1];
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     float w = lit ? 2 : 1;
     cui_rect line = vertical ? (cui_rect){ r.x, roundf(r.y + r.h / 2 - w / 2), r.w, w } : (cui_rect){ roundf(r.x + r.w / 2 - w / 2), r.y, w, r.h };
-    cui_draw_rect(ui, line, CUI_CORNERS(0), ui_c(lit ? p->accent : p->separator));
+    cui_draw_rect(ui, line, CUI_CORNERS(0), kit_c(lit ? p->accent : p->separator));
 }
 
 /* the gap between two cards: an accent line, 2 pt, kept off the cards' rounded corners, while hovered or held */
@@ -73,9 +73,9 @@ static void paint_gap(cui_ctx *ui, cui_rect r, void *user) {
     const bool *u = user;
     bool lit = u[0], vertical = u[1];
     if (!lit) return;
-    cui_rect line = vertical ? (cui_rect){ r.x + UI_RADIUS_CARD, roundf(r.y + r.h / 2 - 1), r.w - 2 * UI_RADIUS_CARD, 2 }
-                             : (cui_rect){ roundf(r.x + r.w / 2 - 1), r.y + UI_RADIUS_CARD, 2, r.h - 2 * UI_RADIUS_CARD };
-    cui_draw_rect(ui, line, CUI_CORNERS(1), ui_c(ui_pal()->accent));
+    cui_rect line = vertical ? (cui_rect){ r.x + KIT_RADIUS_CARD, roundf(r.y + r.h / 2 - 1), r.w - 2 * KIT_RADIUS_CARD, 2 }
+                             : (cui_rect){ roundf(r.x + r.w / 2 - 1), r.y + KIT_RADIUS_CARD, 2, r.h - 2 * KIT_RADIUS_CARD };
+    cui_draw_rect(ui, line, CUI_CORNERS(1), kit_c(kit_pal()->accent));
 }
 
 static void set_len(const frame *f, cui_box *b, cui_size len) {
@@ -85,11 +85,11 @@ static void set_len(const frame *f, cui_box *b, cui_size len) {
 
 /* the divider: dragged once settled, else a plain box of its length now */
 static void divider(cui_ctx *ui, frame *f, bool gap) {
-    const ui_split_opts *o = &f->o;
+    const kit_split_opts *o = &f->o;
     float len = gap ? f->gap_len : f->inner;
     if (len <= 0) return;
-    if (!gap && o->div == UI_DIV_LINE) {
-        cui_box b = { .bg = ui_c(ui_pal()->separator) };
+    if (!gap && o->div == KIT_DIV_LINE) {
+        cui_box b = { .bg = kit_c(kit_pal()->separator) };
         set_len(f, &b, CUI_PX(len));
         cui_box_begin(ui, &b);
         cui_box_end(ui);
@@ -104,9 +104,9 @@ static void divider(cui_ctx *ui, frame *f, bool gap) {
     }
     int s = slot(o->div_id, true);
     bool held = s >= 0 && slots[s].held;
-    bool u[2] = { ui_hovering(ui, o->div_id) || held, o->vertical };
-    cui_canvas_result r = o->vertical ? ui_painted(ui, o->div_id, CUI_FILL, CUI_PX(len), gap ? paint_gap : paint_grip, u, sizeof u)
-                                      : ui_painted(ui, o->div_id, CUI_PX(len), CUI_FILL, gap ? paint_gap : paint_grip, u, sizeof u);
+    bool u[2] = { kit_hovering(ui, o->div_id) || held, o->vertical };
+    cui_canvas_result r = o->vertical ? kit_painted(ui, o->div_id, CUI_FILL, CUI_PX(len), gap ? paint_gap : paint_grip, u, sizeof u)
+                                      : kit_painted(ui, o->div_id, CUI_PX(len), CUI_FILL, gap ? paint_gap : paint_grip, u, sizeof u);
     if (s >= 0 && o->drag) {
         cui_vec2 mp = cui_mouse_pos(ui);
         float m = o->vertical ? mp.y : mp.x;
@@ -125,18 +125,18 @@ static void divider(cui_ctx *ui, frame *f, bool gap) {
     if (u[0]) cui_set_cursor(ui, o->vertical ? CUI_CURSOR_RESIZE_NS : CUI_CURSOR_RESIZE_EW);
 }
 
-void ui_split_begin(cui_ctx *ui, const ui_split_opts *o, ui_split_info *info) {
+void kit_split_begin(cui_ctx *ui, const kit_split_opts *o, kit_split_info *info) {
     assert(depth < DEPTH);
     depth++;
     frame *f = top();
     memset(f, 0, sizeof *f);
     f->o = *o;
     f->part = -1;
-    ui_split_info *i = &f->i;
+    kit_split_info *i = &f->i;
     float k = o->k < 0 ? 0 : o->k > 1 ? 1 : o->k, km = o->kmax < 0 ? 0 : o->kmax > 1 ? 1 : o->kmax;
     i->side_drawn = k > 0.002f;
     bool over = o->over && !o->whole;
-    f->inner = (o->whole || over) ? 0 : o->div == UI_DIV_LINE ? 1 : o->div == UI_DIV_GRIP ? GRIP : 0;
+    f->inner = (o->whole || over) ? 0 : o->div == KIT_DIV_LINE ? 1 : o->div == KIT_DIV_GRIP ? GRIP : 0;
     f->settled = k >= 0.998f && km <= 0.002f && !o->whole && !over;
     bool maxing = i->side_drawn && !o->whole && !over && km > 0.002f;
     if (o->whole) {
@@ -155,10 +155,10 @@ void ui_split_begin(cui_ctx *ui, const ui_split_opts *o, ui_split_info *info) {
     } else {
         i->len = maxing ? roundf(o->size + (o->total - f->inner - o->size) * km) : o->size;
         i->shown = roundf((i->len + f->inner) * k);
-        f->gap_len = o->div == UI_DIV_GAP ? roundf(o->gap * k * (1 - km)) : 0;
+        f->gap_len = o->div == KIT_DIV_GAP ? roundf(o->gap * k * (1 - km)) : 0;
         i->other_drawn = true;
         i->squeezed = maxing;
-        f->rest = o->total - roundf(o->gap * (o->div == UI_DIV_GAP) * k) - roundf((o->size + f->inner) * k);
+        f->rest = o->total - roundf(o->gap * (o->div == KIT_DIV_GAP) * k) - roundf((o->size + f->inner) * k);
         f->fade = kit_squeeze_opacity(km);
     }
     if (!i->side_drawn) { i->shown = 0; f->gap_len = 0; }
@@ -195,10 +195,10 @@ void ui_split_begin(cui_ctx *ui, const ui_split_opts *o, ui_split_info *info) {
     if (info) *info = *i;
 }
 
-bool ui_split_part(cui_ctx *ui, int which) {
+bool kit_split_part(cui_ctx *ui, int which) {
     if (depth <= 0) { assert(0); return false; }   /* no split open: nothing to build in */
     frame *f = top();
-    const ui_split_opts *o = &f->o;
+    const kit_split_opts *o = &f->o;
     bool sized = (which == 0) == o->sized_first;
     if (sized ? !f->i.side_drawn : !f->i.other_drawn) return false;
     f->part = which;
@@ -233,10 +233,10 @@ bool ui_split_part(cui_ctx *ui, int which) {
     return true;
 }
 
-void ui_split_part_end(cui_ctx *ui) {
+void kit_split_part_end(cui_ctx *ui) {
     if (depth <= 0) { assert(0); return; }
     frame *f = top();
-    const ui_split_opts *o = &f->o;
+    const kit_split_opts *o = &f->o;
     bool sized = (f->part == 0) == o->sized_first;
     if (sized) {
         cui_box_end(ui);   /* the content */
@@ -251,9 +251,9 @@ void ui_split_part_end(cui_ctx *ui) {
     f->part = -1;
 }
 
-const ui_split_info *ui_split_now(void) { return depth > 0 ? &top()->i : NULL; }
+const kit_split_info *kit_split_now(void) { return depth > 0 ? &top()->i : NULL; }
 
-void ui_split_end(cui_ctx *ui) {
+void kit_split_end(cui_ctx *ui) {
     cui_box_end(ui);
     if (depth > 0) depth--;
 }

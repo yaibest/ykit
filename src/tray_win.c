@@ -1,4 +1,4 @@
-/* cuikit/tray.h on Windows: a notification-area icon (Shell_NotifyIconW, NOTIFYICON_VERSION_4) on a hidden top-level
+/* ykit/tray.h on Windows: a notification-area icon (Shell_NotifyIconW, NOTIFYICON_VERSION_4) on a hidden top-level
  * window; its menu a popup menu built from the rows each time it opens (desc.opened first; a row's detail after a tab:
  * Windows puts it at the right, where shortcuts go). The dot and the warning mark are drawn into the icon's pixels.
  * The icon comes back when Explorer restarts (TaskbarCreated). Beside a CUI window, that window's message loop
@@ -9,7 +9,7 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
-#include "cuikit/tray.h"
+#include "ykit/tray.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -153,10 +153,10 @@ bool kit_tray_init(const kit_tray_desc *d) {
     wc.cbSize = sizeof wc;
     wc.lpfnWndProc = tray_proc;
     wc.hInstance = GetModuleHandleW(NULL);
-    wc.lpszClassName = L"cuikit-tray";
+    wc.lpszClassName = L"ykit-tray";
     if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
     /* a hidden top-level window (a message-only one gets no TaskbarCreated: that is broadcast to top-level windows) */
-    tray_win = CreateWindowExW(WS_EX_TOOLWINDOW, L"cuikit-tray", L"tray", WS_POPUP, 0, 0, 0, 0, NULL, NULL, wc.hInstance, NULL);
+    tray_win = CreateWindowExW(WS_EX_TOOLWINDOW, L"ykit-tray", L"tray", WS_POPUP, 0, 0, 0, 0, NULL, NULL, wc.hInstance, NULL);
     if (!tray_win) return false;
     tray_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     tray_cur = KIT_TRAY_PLAIN;

@@ -11,16 +11,16 @@ static double frozen = -1;   /* seconds since a clock started, for every clock; 
 
 static bool off;              /* Appearance > Animations off: every clock is done as it starts */
 
-void ui_motion_freeze(double at) { frozen = at; }
-void ui_motion_enable(bool on) { off = !on; }
-bool ui_motion_on(void) { return !off; }
+void kit_motion_freeze(double at) { frozen = at; }
+void kit_motion_enable(bool on) { off = !on; }
+bool kit_motion_on(void) { return !off; }
 
-ui_clock ui_clock_start(cui_ctx *ui, float duration) {
-    ui_clock c = { cui_time(ui), off ? 0 : duration };
+kit_clock kit_clock_start(cui_ctx *ui, float duration) {
+    kit_clock c = { cui_time(ui), off ? 0 : duration };
     return c;
 }
 
-float ui_clock_linear(cui_ctx *ui, ui_clock c) {
+float kit_clock_linear(cui_ctx *ui, kit_clock c) {
     if (c.duration <= 0) return 1;
     double e = frozen >= 0 ? frozen : cui_time(ui) - c.start;
     float t = (float)(e / c.duration);
@@ -28,11 +28,11 @@ float ui_clock_linear(cui_ctx *ui, ui_clock c) {
     return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 
-float ui_clock_progress(cui_ctx *ui, ui_clock c) {
-    float u = 1 - ui_clock_linear(ui, c);
+float kit_clock_progress(cui_ctx *ui, kit_clock c) {
+    float u = 1 - kit_clock_linear(ui, c);
     return 1 - u * u * u;
 }
 
-float ui_clock_between(cui_ctx *ui, ui_clock c, float from, float to) { return from + (to - from) * ui_clock_progress(ui, c); }
+float kit_clock_between(cui_ctx *ui, kit_clock c, float from, float to) { return from + (to - from) * kit_clock_progress(ui, c); }
 
-bool ui_clock_done(cui_ctx *ui, ui_clock c) { return c.duration <= 0 || ui_clock_linear(ui, c) >= 1; }
+bool kit_clock_done(cui_ctx *ui, kit_clock c) { return c.duration <= 0 || kit_clock_linear(ui, c) >= 1; }

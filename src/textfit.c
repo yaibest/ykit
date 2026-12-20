@@ -13,7 +13,7 @@
 static int utf8_len(unsigned char c) { return c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 1; }
 
 /* text in out (cap bytes) cut to max wide: the start and the end kept, "…" between (middle), or the start and "…" */
-void ui_fit_text(cui_ctx *ui, cui_font font, float size, const char *text, float max, bool middle, char *out, size_t cap) {
+void kit_fit_text(cui_ctx *ui, cui_font font, float size, const char *text, float max, bool middle, char *out, size_t cap) {
     if (!cap) return;
     if (!*text || cui_measure_text(ui, font, size, text, -1).width <= max) { yc_snprintf(out, cap, "%s", text); return; }
     int at[FIT_MAX + 1];
@@ -70,7 +70,7 @@ static void suffix(const char **start, const int *len, int n, int k, char *out, 
 
 /* the folders after path's name on a tab, telling it from others with the same name:
  * from the parent up, one level more until it differs from each; "" when it has none */
-void ui_distinct_folder(const char *path, const char *const *others, int nothers, char *out, size_t cap) {
+void kit_distinct_folder(const char *path, const char *const *others, int nothers, char *out, size_t cap) {
     enum { DEPTH = 64 };
     const char *ms[DEPTH];
     int ml[DEPTH], mn = folders(path, ms, ml, DEPTH);

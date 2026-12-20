@@ -6,7 +6,7 @@
  * (12-11: "not seen" went into it). A part coming on plays once (tilefx.c): a shake, a pop, the spinner fading in (waiting: nothing, 12-11).
  * Animations off, or the window not in front: the lasting ones still, and no wakeups for them. */
 #include "kit_internal.h"
-#include "cuikit/tilefx.h"
+#include "ykit/tilefx.h"
 #include <ctype.h>
 #include <math.h>
 #include <string.h>
@@ -24,7 +24,7 @@ void kit_tile_forget(int64_t key) { tile_forget(&book, key); }
 void kit_tile_prepare(cui_ctx *ui, kit_tile *t) {
     double now = cui_time(ui);
     tile_note(&book, t->key, t->parts, now);
-    bool motion = ui_motion_on() && cui_window_focused(ui);
+    bool motion = kit_motion_on() && cui_window_focused(ui);
     float ft = 0;
     t->fx = motion ? tile_fx_now(&book, t->key, now, &ft) : TILE_FX_NONE;
     t->fx_t = ft;
@@ -41,7 +41,7 @@ static float pop(float t) {   /* 0 to 1, past it a little and back */
 }
 
 /* a color to hue (0..1), saturation and value, and back (the gradient look) */
-static void to_hsv(yc_color c, float *h, float *s, float *v) {
+static void to_hsv(kit_color c, float *h, float *s, float *v) {
     float mx = fmaxf(c.r, fmaxf(c.g, c.b)), mn = fminf(c.r, fminf(c.g, c.b)), d = mx - mn;
     *v = mx;
     *s = mx > 0 ? d / mx : 0;
@@ -52,17 +52,17 @@ static void to_hsv(yc_color c, float *h, float *s, float *v) {
     if (*h < 0) *h += 1;
 }
 
-static yc_color from_hsv(float h, float s, float v) {
+static kit_color from_hsv(float h, float s, float v) {
     h = (h - floorf(h)) * 6;
     int i = (int)h;
     float f = h - (float)i, p = v * (1 - s), q = v * (1 - s * f), u = v * (1 - s * (1 - f));
     switch (i % 6) {
-    case 0: return (yc_color){ v, u, p, 1 };
-    case 1: return (yc_color){ q, v, p, 1 };
-    case 2: return (yc_color){ p, v, u, 1 };
-    case 3: return (yc_color){ p, q, v, 1 };
-    case 4: return (yc_color){ u, p, v, 1 };
-    default: return (yc_color){ v, p, q, 1 };
+    case 0: return (kit_color){ v, u, p, 1 };
+    case 1: return (kit_color){ q, v, p, 1 };
+    case 2: return (kit_color){ p, v, u, 1 };
+    case 3: return (kit_color){ p, q, v, 1 };
+    case 4: return (kit_color){ u, p, v, 1 };
+    default: return (kit_color){ v, p, q, 1 };
     }
 }
 
@@ -149,14 +149,14 @@ static void paint_letters(cui_ctx *ui, const char *s, cui_rect box, float d, cui
         int bytes = cut[b] - cut[a];
         float w = cui_measure_text(ui, CUI_FONT_MEDIUM, fs, s + cut[a], bytes).width;
         float cx = box.x + d / 2;
-        cui_draw_text(ui, CUI_FONT_MEDIUM, fs, (cui_vec2){ roundf(cx - w / 2), ui_text_top(ui, CUI_FONT_MEDIUM, fs, top + i * pitch, pitch) }, col, s + cut[a], bytes);
+        cui_draw_text(ui, CUI_FONT_MEDIUM, fs, (cui_vec2){ roundf(cx - w / 2), kit_text_top(ui, CUI_FONT_MEDIUM, fs, top + i * pitch, pitch) }, col, s + cut[a], bytes);
     }
     #undef LINE_W
 }
 
 void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
     if (t->gap) return;
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     r.x += t->dx; r.y += t->dy;
     float d = fminf(r.w, r.h);
     cui_rect box = { r.x + (r.w - d) / 2, r.y + (r.h - d) / 2, d, d };
@@ -167,8 +167,8 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
     if (press < 1) { float n = d * press; box = (cui_rect){ box.x + (d - n) / 2, box.y + (d - n) / 2, n, n }; d = n; }
     cui_vec2 c = { box.x + d / 2, box.y + d / 2 };
     float rad = d * 0.28f;
-    const yc_badge *bc = &p->badges[(t->color < 0 ? 0 : t->color) % YC_BADGE_COLORS];
-    cui_color surface = t->under.a ? t->under : ui_c(p->frame_bg);   /* the outlines: what it sits on */
+    const kit_badge_colors *bc = &p->badges[(t->color < 0 ? 0 : t->color) % KIT_BADGE_COLORS];
+    cui_color surface = t->under.a ? t->under : kit_c(p->frame_bg);   /* the outlines: what it sits on */
     /* the current project: a ring round it; close in on small tiles (the Dock's 24 sit 4 apart) */
     float o = d >= 30 ? 3.5f : 1.5f;
     cui_rect around = { box.x - o, box.y - o, d + 2 * o, d + 2 * o };
@@ -178,26 +178,26 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
     /* the bottom Dock (12-14): a short bar under it, in the room under the tiles (its scrolling row of small tiles clips
      * there: the ring, as the rail's) */
     bool bar = t->active && t->bar && d >= 30;
-    if (t->active && !bar) cui_draw_rect_border(ui, around, CUI_CORNERS(rad + o), (cui_color){ 0 }, ui_c(p->text), d >= 30 ? 1.5f : 1.2f);
+    if (t->active && !bar) cui_draw_rect_border(ui, around, CUI_CORNERS(rad + o), (cui_color){ 0 }, kit_c(p->text), d >= 30 ? 1.5f : 1.2f);
     if (bar) {
         float bw = roundf(d * 0.36f);
-        cui_draw_rect(ui, (cui_rect){ roundf(c.x - bw / 2), box.y + d + 4, bw, 3 }, CUI_CORNERS(1.5f), ui_c(p->text));
+        cui_draw_rect(ui, (cui_rect){ roundf(c.x - bw / 2), box.y + d + 4, bw, 3 }, CUI_CORNERS(1.5f), kit_c(p->text));
     }
-    yc_color letters = bc->fg;
+    kit_color letters = bc->fg;
     if (t->has_picture) cui_draw_image(ui, t->picture, box, (cui_rect){ 0, 0, 1, 1 }, CUI_CORNERS(rad), (cui_color){ 255, 255, 255, 255 });
     else if (t->look == KIT_TILE_PLAIN) {   /* the interface's grey, the letters in the project's color (deeper on a light ground) */
-        cui_draw_rect_border(ui, box, CUI_CORNERS(rad), ui_c(p->group_bg), ui_c(p->separator), 1);
-        letters = p->dark ? bc->bg : yc_mix((yc_color){ 0, 0, 0, 1 }, bc->bg, 0.45f);
+        cui_draw_rect_border(ui, box, CUI_CORNERS(rad), kit_c(p->group_bg), kit_c(p->separator), 1);
+        letters = p->dark ? bc->bg : kit_mix((kit_color){ 0, 0, 0, 1 }, bc->bg, 0.45f);
     } else if (t->look == KIT_TILE_GRADIENT) {   /* its color's hue alone (the same in both looks), soft at the top, deeper
                                                   * and a little round the hues at the bottom; white letters */
         float h, s, v;
         to_hsv(bc->bg, &h, &s, &v);
         (void)s; (void)v;
-        cui_draw_rect_gradient(ui, box, CUI_CORNERS(rad), ui_c(from_hsv(h, 0.5f, 0.88f)), ui_c(from_hsv(h + 0.07f, 0.68f, 0.68f)));
-        letters = (yc_color){ 1, 1, 1, 1 };
-    } else cui_draw_rect(ui, box, CUI_CORNERS(rad), ui_c(bc->bg));
-    if (t->hovered) cui_draw_rect(ui, box, CUI_CORNERS(rad), ui_c(p->hover));
-    if (!t->has_picture) paint_letters(ui, t->initials[0] ? t->initials : "#", box, d, ui_c(letters));   /* its initials or its name */
+        cui_draw_rect_gradient(ui, box, CUI_CORNERS(rad), kit_c(from_hsv(h, 0.5f, 0.88f)), kit_c(from_hsv(h + 0.07f, 0.68f, 0.68f)));
+        letters = (kit_color){ 1, 1, 1, 1 };
+    } else cui_draw_rect(ui, box, CUI_CORNERS(rad), kit_c(bc->bg));
+    if (t->hovered) cui_draw_rect(ui, box, CUI_CORNERS(rad), kit_c(p->hover));
+    if (!t->has_picture) paint_letters(ui, t->initials[0] ? t->initials : "#", box, d, kit_c(letters));   /* its initials or its name */
     /* the bottom corner: a dot to review */
     if (result) {
         bool small = d < 30;   /* (the Dock's scrolling row of 24s clips at the tile's edge: smaller, and inside it) */
@@ -205,7 +205,7 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
         cui_vec2 low = small ? (cui_vec2){ box.x + d - 5.5f, box.y + d - 5.5f } : (cui_vec2){ box.x + d - 2, box.y + d - 2 };
         if (rr > 0.3f) {
             cui_draw_circle(ui, low, rr + 2, surface);
-            cui_draw_circle(ui, low, rr, ui_c(p->git[YC_GIT_ADDED]));
+            cui_draw_circle(ui, low, rr, kit_c(p->git[KIT_GIT_ADDED]));
         }
     }
     /* the top corner: a count to answer, an error's "!"; else, running, the spinner */
@@ -218,13 +218,13 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
         bool small = d < 30;
         float bfs = small ? 9 : 10.5f, tw = cui_measure_text(ui, CUI_FONT_MEDIUM, bfs, n, -1).width, bh = small ? 13 : 17, bw = fmaxf(bh, tw + (small ? 6 : 8));
         cui_rect b = small ? (cui_rect){ box.x + d - bw, box.y, bw, bh } : (cui_rect){ at.x - bw / 2 + 2, at.y - bh / 2 - 1, bw, bh };
-        cui_color col = ui_c(ask == TILE_ERROR ? p->error : p->warning);
+        cui_color col = kit_c(ask == TILE_ERROR ? p->error : p->warning);
         cui_draw_rect_border(ui, b, CUI_CORNERS(bh / 2), col, surface, 2);
-        cui_draw_text(ui, CUI_FONT_MEDIUM, bfs, (cui_vec2){ roundf(b.x + (b.w - tw) / 2), ui_text_top(ui, CUI_FONT_MEDIUM, bfs, b.y, b.h) },
+        cui_draw_text(ui, CUI_FONT_MEDIUM, bfs, (cui_vec2){ roundf(b.x + (b.w - tw) / 2), kit_text_top(ui, CUI_FONT_MEDIUM, bfs, b.y, b.h) },
                       (cui_color){ 255, 255, 255, 255 }, n, -1);
     } else if (running) {   /* a spinner in the corner: an arc going round on a disc of what it sits on */
         float rr = d >= 30 ? 5.5f : 4.5f, a0 = 2 * PI * (float)(fmod(t->clock, RUN_SPIN_S) / RUN_SPIN_S);
-        cui_color ac = ui_c(p->accent);
+        cui_color ac = kit_c(p->accent);
         ac.a = (uint8_t)(ac.a * run_k);
         cui_color sc = surface;
         sc.a = (uint8_t)(sc.a * run_k);

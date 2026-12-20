@@ -1,8 +1,8 @@
-/* cuikit/tray.h on macOS: an NSStatusItem whose NSMenu is filled again in place from the rows given (also just before
+/* ykit/tray.h on macOS: an NSStatusItem whose NSMenu is filled again in place from the rows given (also just before
  * it opens: desc.opened). The dot and the warning mark are drawn over the image (a template one follows the menu bar's
  * color with them). Alone, the app is an accessory (no Dock icon, no window) and wakes come through the main queue. */
 #import <Cocoa/Cocoa.h>
-#include "cuikit/tray.h"
+#include "ykit/tray.h"
 
 static NSStatusItem *tray_item;
 static NSImage *tray_base;

@@ -2,7 +2,7 @@
  * popovers, every look from the theme. Winc's looks (crates/winc-app/src/view.rs draw_button,
  * draw_toggle, draw_search_options, field_box, draw_card; app/animation.rs TREE_ANIMATION;
  * view/workspace/sidebar.rs rows; Apache-2.0). */
-#include "cuikit/kit.h"
+#include "ykit/kit.h"
 #include "kit_internal.h"
 #include <math.h>
 #include <stdio.h>
@@ -10,16 +10,16 @@
 
 /* ---- rows ---- */
 
-yc_color kit_item_color(bool selected, bool focused, bool hovered) {
-    const yc_palette *p = ui_pal();
+kit_color kit_item_color(bool selected, bool focused, bool hovered) {
+    const kit_palette *p = kit_pal();
     if (selected) return focused ? p->selected : p->selected_unfocused;
     if (hovered) return p->hover;
-    return yc_alpha(p->hover, 0);
+    return kit_alpha(p->hover, 0);
 }
 
 void kit_item_band(cui_ctx *ui, cui_rect r, bool selected, bool focused, bool hovered) {
     if (!selected && !hovered) return;
-    cui_draw_rect(ui, (cui_rect){ r.x, r.y + 1, r.w, r.h - 2 }, CUI_CORNERS(UI_RADIUS_ROW), ui_c(kit_item_color(selected, focused, hovered)));
+    cui_draw_rect(ui, (cui_rect){ r.x, r.y + 1, r.w, r.h - 2 }, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(kit_item_color(selected, focused, hovered)));
 }
 
 void kit_row_band(cui_ctx *ui, cui_rect row, bool selected, bool focused, bool hovered) {
@@ -68,28 +68,28 @@ typedef struct {
 
 static void paint_group(cui_ctx *ui, cui_rect row, void *user) {
     const group_paint *g = user;
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     kit_row_band(ui, row, false, false, g->hovered);
     float cy = row.y + row.h / 2;
-    ui_icon_chevron(ui, row.x + g->chevron_x, cy, 6, g->turn * 1.57079633f, ui_c(p->text_dim));
+    kit_icon_chevron(ui, row.x + g->chevron_x, cy, 6, g->turn * 1.57079633f, kit_c(p->text_dim));
     float x = row.x + g->chevron_x + 10;
     if (g->box != KIT_NO_BOX) {
-        ui_icon_checkbox(ui, row.x + g->box_x, cy, g->box, ui_c(p->accent_fill), ui_c(p->text_dim), ui_c(p->text_on_accent));
+        kit_icon_checkbox(ui, row.x + g->box_x, cy, g->box, kit_c(p->accent_fill), kit_c(p->text_dim), kit_c(p->text_on_accent));
         x = row.x + g->box_x + 16;
     }
-    cui_draw_text(ui, CUI_FONT_BODY, UI_FONT, (cui_vec2){ x, ui_text_top(ui, CUI_FONT_BODY, UI_FONT, row.y, row.h) }, ui_c(g->muted ? p->text_dim : p->text_muted),
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ x, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, row.y, row.h) }, kit_c(g->muted ? p->text_dim : p->text_muted),
                   g->title, -1);
     if (!g->count[0]) return;
-    float cw = cui_measure_text(ui, CUI_FONT_BODY, UI_FONT_SMALL, g->count, -1).width;
+    float cw = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, g->count, -1).width;
     if (g->pill) {
         float bw = cw + 12 > 20 ? cw + 12 : 20;
         cui_rect pill = { row.x + row.w - 16 - bw, cy - 9, bw, 18 };
-        cui_draw_rect(ui, pill, CUI_CORNERS(9), ui_c(p->hover));
-        cui_draw_text(ui, CUI_FONT_BODY, UI_FONT_SMALL, (cui_vec2){ pill.x + (pill.w - cw) / 2, ui_text_top(ui, CUI_FONT_BODY, UI_FONT_SMALL, pill.y, pill.h) },
-                      ui_c(p->text_muted), g->count, -1);
+        cui_draw_rect(ui, pill, CUI_CORNERS(9), kit_c(p->hover));
+        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ pill.x + (pill.w - cw) / 2, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, pill.y, pill.h) },
+                      kit_c(p->text_muted), g->count, -1);
     } else
-        cui_draw_text(ui, CUI_FONT_BODY, UI_FONT_SMALL, (cui_vec2){ row.x + row.w - 16 - cw, ui_text_top(ui, CUI_FONT_BODY, UI_FONT_SMALL, row.y, row.h) },
-                      ui_c(p->text_dim), g->count, -1);
+        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ row.x + row.w - 16 - cw, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, row.y, row.h) },
+                      kit_c(p->text_dim), g->count, -1);
 }
 
 int kit_group_ex(cui_ctx *ui, const char *id, bool open, float *fold, const kit_group_opts *o) {
@@ -106,9 +106,9 @@ int kit_group_ex(cui_ctx *ui, const char *id, bool open, float *fold, const kit_
     yc_snprintf(fid, sizeof fid, "%s-fold", id);
     g.turn = kit_fold_progress(ui, fid, open);
     if (fold) *fold = g.turn;
-    g.hovered = ui_hovering(ui, id);
+    g.hovered = kit_hovering(ui, id);
     cui_rect last = cui_get_rect(ui, cui_make_id(ui, id));
-    cui_canvas_result r = ui_painted(ui, id, CUI_FILL, CUI_PX(o->height > 0 ? o->height : UI_TREE_ROW), paint_group, &g, sizeof g);
+    cui_canvas_result r = kit_painted(ui, id, CUI_FILL, CUI_PX(o->height > 0 ? o->height : KIT_TREE_ROW), paint_group, &g, sizeof g);
     if (!r.clicked) return KIT_HIT_NONE;
     cui_vec2 m = cui_mouse_pos(ui);
     if (g.box != KIT_NO_BOX && m.x >= last.x + g.box_x - 8 && m.x < last.x + g.box_x + 8) return KIT_HIT_BOX;
@@ -118,10 +118,10 @@ int kit_group_ex(cui_ctx *ui, const char *id, bool open, float *fold, const kit_
 /* ---- fields ---- */
 
 void kit_field_begin(cui_ctx *ui, const char *id, bool focused, float height) {
-    const yc_palette *p = ui_pal();
-    cui_row_begin(ui, &(cui_box){ .id = id, .width = CUI_FILL, .height = CUI_PX(height > 0 ? height : 24), .align = CUI_ALIGN_CENTER, .radius = UI_RADIUS_ROW,
-                                  .bg = focused ? ui_c(p->editor_bg) : ui_over(p->editor_bg, p->hover), .border = focused ? 1.0f : 0.0f,
-                                  .border_color = ui_c(p->accent), .pad_left = 2, .pad_right = 2, .gap = 2 });
+    const kit_palette *p = kit_pal();
+    cui_row_begin(ui, &(cui_box){ .id = id, .width = CUI_FILL, .height = CUI_PX(height > 0 ? height : 24), .align = CUI_ALIGN_CENTER, .radius = KIT_RADIUS_ROW,
+                                  .bg = focused ? kit_c(p->editor_bg) : kit_over(p->editor_bg, p->hover), .border = focused ? 1.0f : 0.0f,
+                                  .border_color = kit_c(p->accent), .pad_left = 2, .pad_right = 2, .gap = 2 });
 }
 
 void kit_field_end(cui_ctx *ui) { cui_box_end(ui); }
@@ -138,21 +138,21 @@ typedef struct { char label[64]; int style; bool hovered, enabled; } button_pain
 
 static void paint_button(cui_ctx *ui, cui_rect r, void *user) {
     const button_paint *b = user;
-    const yc_palette *p = ui_pal();
-    yc_color bg = { 0, 0, 0, 0 };
-    if (b->style == KIT_BUTTON_TINTED) bg = yc_alpha(p->accent_fill, b->enabled ? (b->hovered ? 0.30f : 0.20f) : 0.10f);
+    const kit_palette *p = kit_pal();
+    kit_color bg = { 0, 0, 0, 0 };
+    if (b->style == KIT_BUTTON_TINTED) bg = kit_alpha(p->accent_fill, b->enabled ? (b->hovered ? 0.30f : 0.20f) : 0.10f);
     else if (b->style == KIT_BUTTON_NEUTRAL) bg = b->hovered && b->enabled ? p->selected_inactive : p->hover;
-    else if (b->style == KIT_BUTTON_PRIMARY) bg = yc_alpha(p->accent_fill, b->enabled ? (b->hovered ? 0.88f : 1.0f) : 0.45f);
-    else if (b->style == KIT_BUTTON_DANGER) bg = yc_alpha(p->error, b->enabled ? (b->hovered ? 0.30f : 0.20f) : 0.10f);
+    else if (b->style == KIT_BUTTON_PRIMARY) bg = kit_alpha(p->accent_fill, b->enabled ? (b->hovered ? 0.88f : 1.0f) : 0.45f);
+    else if (b->style == KIT_BUTTON_DANGER) bg = kit_alpha(p->error, b->enabled ? (b->hovered ? 0.30f : 0.20f) : 0.10f);
     else if (b->hovered && b->enabled) bg = p->hover;
-    if (bg.a > 0) cui_draw_rect(ui, r, CUI_CORNERS(UI_RADIUS_ROW), ui_c(bg));
-    float w = cui_measure_text(ui, CUI_FONT_BODY, UI_FONT, b->label, -1).width;
-    cui_color c = ui_c(b->style == KIT_BUTTON_PRIMARY ? yc_alpha(p->text_on_accent, b->enabled ? 1.0f : 0.7f)
+    if (bg.a > 0) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(bg));
+    float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, b->label, -1).width;
+    cui_color c = kit_c(b->style == KIT_BUTTON_PRIMARY ? kit_alpha(p->text_on_accent, b->enabled ? 1.0f : 0.7f)
                        : !b->enabled ? p->text_dim
                        : b->style == KIT_BUTTON_TINTED ? p->accent
                        : b->style == KIT_BUTTON_DANGER ? p->error
                        : b->hovered ? p->text : p->text_muted);
-    cui_draw_text(ui, CUI_FONT_BODY, UI_FONT, (cui_vec2){ r.x + (r.w - w) / 2, ui_text_top(ui, CUI_FONT_BODY, UI_FONT, r.y, r.h) }, c, b->label, -1);
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x + (r.w - w) / 2, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) }, c, b->label, -1);
 }
 
 bool kit_button(cui_ctx *ui, const char *id, const char *label, int style, bool enabled) { return kit_button_ex(ui, id, label, style, enabled, NULL); }
@@ -163,9 +163,9 @@ bool kit_button_ex(cui_ctx *ui, const char *id, const char *label, int style, bo
     yc_snprintf(b.label, sizeof b.label, "%s", label);
     b.style = style;
     b.enabled = enabled;
-    b.hovered = ui_hovering(ui, id);
-    float w = cui_measure_text(ui, CUI_FONT_BODY, UI_FONT, label, -1).width + 24;
-    bool clicked = ui_painted(ui, id, CUI_PX(w), CUI_PX(UI_BUTTON_SMALL + 2), paint_button, &b, sizeof b).clicked;
+    b.hovered = kit_hovering(ui, id);
+    float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, label, -1).width + 24;
+    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(KIT_BUTTON_SMALL + 2), paint_button, &b, sizeof b).clicked;
     if (b.hovered && enabled) cui_set_cursor(ui, CUI_CURSOR_HAND);
     if (b.hovered && tip) cui_tooltip(ui, tip);
     return clicked && enabled;
@@ -179,38 +179,38 @@ typedef struct { int kind; bool on, hovered, enabled; float turn; } tool_paint;
 
 static void paint_tool(cui_ctx *ui, cui_rect r, void *user) {
     const tool_paint *t = user;
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     bool toggle = t->kind == KIT_TOOL_CASE || t->kind == KIT_TOOL_WORD || t->kind == KIT_TOOL_REGEX || t->kind == KIT_TOOL_FILTER || t->kind == KIT_TOOL_IGNORED;
-    if (t->on && toggle) cui_draw_rect(ui, r, CUI_CORNERS(UI_RADIUS_ROW), ui_c(p->selected));
-    else if (t->on) cui_draw_rect(ui, r, CUI_CORNERS(UI_RADIUS_ROW), ui_c(p->selected_inactive));
-    if (t->hovered && t->enabled) cui_draw_rect(ui, r, CUI_CORNERS(UI_RADIUS_ROW), ui_c(p->hover));
-    cui_color c = ui_c(!t->enabled ? p->text_dim : t->on && toggle ? p->accent : p->text_muted);
+    if (t->on && toggle) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(p->selected));
+    else if (t->on) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(p->selected_inactive));
+    if (t->hovered && t->enabled) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(p->hover));
+    cui_color c = kit_c(!t->enabled ? p->text_dim : t->on && toggle ? p->accent : p->text_muted);
     float cx = r.x + r.w / 2, cy = r.y + r.h / 2;
     switch (t->kind) {
-    case KIT_TOOL_CHEVRON: ui_icon_chevron(ui, cx, cy, 6.5f, t->turn * 1.57079633f, c); break;
+    case KIT_TOOL_CHEVRON: kit_icon_chevron(ui, cx, cy, 6.5f, t->turn * 1.57079633f, c); break;
     case KIT_TOOL_CASE: case KIT_TOOL_WORD: {
         const char *label = t->kind == KIT_TOOL_CASE ? "Aa" : "ab";
-        float w = cui_measure_text(ui, CUI_FONT_BODY, UI_FONT_SMALL, label, -1).width;
-        float top = ui_text_top(ui, CUI_FONT_BODY, UI_FONT_SMALL, r.y - (t->kind == KIT_TOOL_WORD ? 2 : 0), r.h);
-        cui_draw_text(ui, CUI_FONT_BODY, UI_FONT_SMALL, (cui_vec2){ cx - w / 2, top }, c, label, -1);
-        if (t->kind == KIT_TOOL_WORD) ui_icon_word_bracket(ui, cx, cy + 6, 13, c);
+        float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, label, -1).width;
+        float top = kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, r.y - (t->kind == KIT_TOOL_WORD ? 2 : 0), r.h);
+        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ cx - w / 2, top }, c, label, -1);
+        if (t->kind == KIT_TOOL_WORD) kit_icon_word_bracket(ui, cx, cy + 6, 13, c);
         break;
     }
-    case KIT_TOOL_REGEX: ui_icon_regex(ui, cx, cy, c); break;
-    case KIT_TOOL_FILTER: ui_icon_filter(ui, cx, cy, c); break;
-    case KIT_TOOL_REPLACE: ui_icon_replace(ui, cx, cy, false, c); break;
-    case KIT_TOOL_REPLACE_ALL: ui_icon_replace(ui, cx, cy, true, c); break;
-    case KIT_TOOL_IGNORED: ui_icon_ignored_files(ui, cx, cy, c); break;
-    case KIT_TOOL_UP: ui_icon_chevron(ui, cx, cy, 8, -1.57079633f, c); break;
-    case KIT_TOOL_DOWN: ui_icon_chevron(ui, cx, cy, 8, 1.57079633f, c); break;
-    case KIT_TOOL_CLOSE: ui_icon_close(ui, cx, cy, 7, c); break;
-    case KIT_TOOL_PLUS: ui_icon_plus(ui, cx, cy, 9, c); break;
+    case KIT_TOOL_REGEX: kit_icon_regex(ui, cx, cy, c); break;
+    case KIT_TOOL_FILTER: kit_icon_filter(ui, cx, cy, c); break;
+    case KIT_TOOL_REPLACE: kit_icon_replace(ui, cx, cy, false, c); break;
+    case KIT_TOOL_REPLACE_ALL: kit_icon_replace(ui, cx, cy, true, c); break;
+    case KIT_TOOL_IGNORED: kit_icon_ignored_files(ui, cx, cy, c); break;
+    case KIT_TOOL_UP: kit_icon_chevron(ui, cx, cy, 8, -1.57079633f, c); break;
+    case KIT_TOOL_DOWN: kit_icon_chevron(ui, cx, cy, 8, 1.57079633f, c); break;
+    case KIT_TOOL_CLOSE: kit_icon_close(ui, cx, cy, 7, c); break;
+    case KIT_TOOL_PLUS: kit_icon_plus(ui, cx, cy, 9, c); break;
     }
 }
 
 bool kit_tool(cui_ctx *ui, const char *id, int kind, bool on, bool enabled, float turn, const char *tip, float w, float h) {
-    tool_paint tp = { kind, on, ui_hovering(ui, id), enabled, turn };
-    cui_canvas_result r = ui_painted(ui, id, CUI_PX(w), CUI_PX(h), paint_tool, &tp, sizeof tp);
+    tool_paint tp = { kind, on, kit_hovering(ui, id), enabled, turn };
+    cui_canvas_result r = kit_painted(ui, id, CUI_PX(w), CUI_PX(h), paint_tool, &tp, sizeof tp);
     if (tp.hovered && tip) cui_tooltip(ui, tip);
     return r.clicked && enabled;
 }
@@ -223,14 +223,14 @@ int kit_test_avatars(bool reset) { int n = avatars_painted; if (reset) avatars_p
 
 void kit_paint_avatar(cui_ctx *ui, const kit_avatar *a, float cx, float cy, float d) {
     avatars_painted++;
-    const yc_badge *b = &ui_pal()->badges[(a->color < 0 ? 0 : a->color) % YC_BADGE_COLORS];
-    cui_draw_circle(ui, (cui_vec2){ cx, cy }, d / 2, ui_c(b->bg));
+    const kit_badge_colors *b = &kit_pal()->badges[(a->color < 0 ? 0 : a->color) % KIT_BADGE_COLORS];
+    cui_draw_circle(ui, (cui_vec2){ cx, cy }, d / 2, kit_c(b->bg));
     float s = d * 0.7f;
-    if (a->brand[0] && ui_icon_brand(ui, a->brand, cx - s / 2, cy - s / 2, s, ui_c(b->fg))) return;
+    if (a->brand[0] && ui_icon_brand(ui, a->brand, cx - s / 2, cy - s / 2, s, kit_c(b->fg))) return;
     const char *g = a->glyph[0] ? a->glyph : "?";
     float fs = d * 0.6f;
     cui_text_metrics m = cui_measure_text(ui, CUI_FONT_MEDIUM, fs, g, -1);
-    cui_draw_text(ui, CUI_FONT_MEDIUM, fs, (cui_vec2){ cx - m.width / 2, cy - m.height / 2 }, ui_c(b->fg), g, -1);
+    cui_draw_text(ui, CUI_FONT_MEDIUM, fs, (cui_vec2){ cx - m.width / 2, cy - m.height / 2 }, kit_c(b->fg), g, -1);
 }
 
 typedef struct { char label[120], brand[64]; bool chevron, open, hovered; int join; kit_avatar av; } chip_paint;
@@ -241,18 +241,18 @@ typedef struct { char label[120], brand[64]; bool chevron, open, hovered; int jo
 
 static void paint_chip(cui_ctx *ui, cui_rect r, void *user) {
     const chip_paint *c = user;
-    const yc_palette *p = ui_pal();
-    float rad = UI_RADIUS_ROW;
+    const kit_palette *p = kit_pal();
+    float rad = KIT_RADIUS_ROW;
     cui_corners k = c->join == KIT_CHIP_LEFT ? (cui_corners){ rad, 0, 0, rad } : c->join == KIT_CHIP_RIGHT ? (cui_corners){ 0, rad, rad, 0 } : CUI_CORNERS(rad);
-    if (c->open || c->hovered) cui_draw_rect(ui, r, k, ui_c(c->open ? p->selected_inactive : p->hover));
+    if (c->open || c->hovered) cui_draw_rect(ui, r, k, kit_c(c->open ? p->selected_inactive : p->hover));
     /* a pair rests as the other chips do, no frame: a thin line between its parts, drawn by the left one */
-    if (c->join == KIT_CHIP_LEFT) cui_draw_rect(ui, (cui_rect){ r.x + r.w - 1, r.y + 6, 1, r.h - 12 }, CUI_CORNERS(0), ui_c(p->border));
-    cui_color ink = ui_c(c->open || c->hovered ? p->text : p->text_muted);
+    if (c->join == KIT_CHIP_LEFT) cui_draw_rect(ui, (cui_rect){ r.x + r.w - 1, r.y + 6, 1, r.h - 12 }, CUI_CORNERS(0), kit_c(p->border));
+    cui_color ink = kit_c(c->open || c->hovered ? p->text : p->text_muted);
     float x = r.x + CHIP_PAD;
     if (c->av.on) { kit_paint_avatar(ui, &c->av, x + CHIP_MARK / 2, r.y + r.h / 2, CHIP_MARK + 2); x += CHIP_MARK + 5; }
     else if (c->brand[0] && ui_icon_brand(ui, c->brand, x, r.y + (r.h - CHIP_MARK) / 2, CHIP_MARK, ink)) x += CHIP_MARK + 5;
-    cui_draw_text(ui, CUI_FONT_BODY, UI_FONT, (cui_vec2){ x, ui_text_top(ui, CUI_FONT_BODY, UI_FONT, r.y, r.h) }, ink, c->label, -1);
-    if (c->chevron) ui_icon_chevron(ui, r.x + r.w - CHIP_PAD - CHIP_CHEVRON / 2, r.y + r.h / 2, 5.0f, 1.57079633f, ink);
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ x, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) }, ink, c->label, -1);
+    if (c->chevron) kit_icon_chevron(ui, r.x + r.w - CHIP_PAD - CHIP_CHEVRON / 2, r.y + r.h / 2, 5.0f, 1.57079633f, ink);
 }
 
 bool kit_chip_ex(cui_ctx *ui, const char *id, const kit_chip_opts *o) {
@@ -265,9 +265,9 @@ bool kit_chip_ex(cui_ctx *ui, const char *id, const kit_chip_opts *o) {
     c.chevron = o->chevron;
     c.open = o->open;
     c.join = o->join;
-    c.hovered = !o->inert && ui_hovering(ui, id);
-    float w = CHIP_PAD * 2 + cui_measure_text(ui, CUI_FONT_BODY, UI_FONT, c.label, -1).width + (c.brand[0] || c.av.on ? CHIP_MARK + 5 : 0) + (c.chevron ? CHIP_CHEVRON + 3 : 0);
-    bool clicked = ui_painted(ui, id, CUI_PX(ceilf(w)), CUI_PX(UI_BUTTON_SMALL), paint_chip, &c, sizeof c).clicked;
+    c.hovered = !o->inert && kit_hovering(ui, id);
+    float w = CHIP_PAD * 2 + cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, c.label, -1).width + (c.brand[0] || c.av.on ? CHIP_MARK + 5 : 0) + (c.chevron ? CHIP_CHEVRON + 3 : 0);
+    bool clicked = kit_painted(ui, id, CUI_PX(ceilf(w)), CUI_PX(KIT_BUTTON_SMALL), paint_chip, &c, sizeof c).clicked;
     if (c.hovered) cui_set_cursor(ui, CUI_CURSOR_HAND);
     if (c.hovered && o->tip && !o->open) cui_tooltip(ui, o->tip);
     return clicked && !o->inert;
@@ -276,11 +276,11 @@ bool kit_chip_ex(cui_ctx *ui, const char *id, const kit_chip_opts *o) {
 /* ---- cards and popovers ---- */
 
 void kit_card(cui_ctx *ui, cui_rect r, float radius, float k) {
-    const yc_palette *p = ui_pal();
+    const kit_palette *p = kit_pal();
     for (int s = 1; s <= 4; s++)
         cui_draw_rect(ui, (cui_rect){ r.x - (float)s, r.y - (float)s + 2, r.w + 2 * (float)s, r.h + 2 * (float)s }, CUI_CORNERS(radius + (float)s),
-                      ui_c(yc_alpha(p->shadow, p->shadow.a * 0.10f * k)));
-    cui_draw_rect_border(ui, r, CUI_CORNERS(radius), ui_c(yc_alpha(p->popup_bg, k)), ui_c(yc_alpha(p->popup_border, p->popup_border.a * k)), 1);
+                      kit_c(kit_alpha(p->shadow, p->shadow.a * 0.10f * k)));
+    cui_draw_rect_border(ui, r, CUI_CORNERS(radius), kit_c(kit_alpha(p->popup_bg, k)), kit_c(kit_alpha(p->popup_border, p->popup_border.a * k)), 1);
 }
 
 bool kit_popover_begin_ex(cui_ctx *ui, const char *id, const kit_popover_opts *o) {

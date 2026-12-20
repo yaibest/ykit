@@ -1,4 +1,4 @@
-cui-kit
+YKit
 Copyright 2026 The ycode Authors
 
 Licensed under the Apache License, Version 2.0 (LICENSE).
@@ -19,15 +19,15 @@ nothing here comes from that or any later version.
 Files translated from Winc, all modified (rewritten in C), each naming its
 source at the top:
 
-    src/theme.c, include/cuikit/theme.h         crates/winc-app/src/theme.rs, theme/winc.rs
-    include/cuikit/metrics.h, src/look.c        crates/winc-app/src/theme.rs (sizes)
+    src/theme.c, include/ykit/theme.h         crates/winc-app/src/theme.rs, theme/winc.rs
+    include/ykit/metrics.h, src/look.c        crates/winc-app/src/theme.rs (sizes)
     src/motion.c                                crates/winc-app/src/app/animation.rs
-    src/icons.c, include/cuikit/icons.h         crates/winc-app/src/icons.rs, icons/settings.rs
+    src/icons.c, include/ykit/icons.h         crates/winc-app/src/icons.rs, icons/settings.rs
     src/stroke.c                                crates/winc-render/src/draw/canvas.rs
     src/textfit.c                               crates/winc-app/src/view.rs (fit, ellipsize), app/workspace/tab_names.rs
-    src/host.c (ui_text_top, ui_icon_center_y)  crates/winc-app/src/view.rs (ui_baseline, optical_center)
+    src/host.c (kit_text_top, kit_icon_center_y)  crates/winc-app/src/view.rs (ui_baseline, optical_center)
     src/kit.c, src/widgets.c, src/controls.c,   crates/winc-app/src/view.rs (draw_button, draw_toggle, field_box,
-    include/cuikit/kit.h                        draw_card), view/workspace/sidebar.rs (rows), view/popup_menu.rs
+    include/ykit/kit.h                        draw_card), view/workspace/sidebar.rs (rows), view/popup_menu.rs
 
 The kit was written for ycode (https://github.com/yaibest/ycode) and taken out of
 it on 2026-12-19, its history kept there.

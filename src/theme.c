@@ -5,20 +5,20 @@
  * crates/winc-app/src/theme.rs (Palette::build, shade, the badge colors) and
  * crates/winc-app/src/theme/winc.rs (the two default themes), Apache-2.0.
  * Modified: C structs, a registry and a JSON theme format of our own. */
-#include "cuikit/theme.h"
+#include "ykit/theme.h"
 #include <string.h>
 
 /* ---- colors ---- */
 
-yc_color yc_rgb_hex(uint32_t rgb) {
-    yc_color c = { (float)((rgb >> 16) & 0xff) / 255.0f, (float)((rgb >> 8) & 0xff) / 255.0f, (float)(rgb & 0xff) / 255.0f, 1.0f };
+kit_color kit_rgb_hex(uint32_t rgb) {
+    kit_color c = { (float)((rgb >> 16) & 0xff) / 255.0f, (float)((rgb >> 8) & 0xff) / 255.0f, (float)(rgb & 0xff) / 255.0f, 1.0f };
     return c;
 }
 
-yc_color yc_alpha(yc_color c, float a) { c.a = a; return c; }
+kit_color kit_alpha(kit_color c, float a) { c.a = a; return c; }
 
-yc_color yc_mix(yc_color fg, yc_color bg, float t) {
-    yc_color c = { bg.r + (fg.r - bg.r) * t, bg.g + (fg.g - bg.g) * t, bg.b + (fg.b - bg.b) * t, 1.0f };
+kit_color kit_mix(kit_color fg, kit_color bg, float t) {
+    kit_color c = { bg.r + (fg.r - bg.r) * t, bg.g + (fg.g - bg.g) * t, bg.b + (fg.b - bg.b) * t, 1.0f };
     return c;
 }
 
@@ -28,12 +28,12 @@ static uint32_t yc__byte(float v) {
     return (uint32_t)(v * 255.0f + 0.5f);
 }
 
-uint32_t yc_argb(yc_color c) { return yc__byte(c.a) << 24 | yc__byte(c.r) << 16 | yc__byte(c.g) << 8 | yc__byte(c.b); }
+uint32_t kit_argb(kit_color c) { return yc__byte(c.a) << 24 | yc__byte(c.r) << 16 | yc__byte(c.g) << 8 | yc__byte(c.b); }
 
 static uint32_t yc__div255(uint32_t x) { return (x + 128 + ((x + 128) >> 8)) >> 8; }
 
-uint32_t yc_over(uint32_t dst, yc_color src) {
-    uint32_t s = yc_argb(src), a = s >> 24;
+uint32_t kit_argb_over(uint32_t dst, kit_color src) {
+    uint32_t s = kit_argb(src), a = s >> 24;
     if (a == 0) return dst | 0xff000000u;
     if (a >= 255) return s | 0xff000000u;
     uint32_t out = 0xff000000u;
@@ -42,21 +42,21 @@ uint32_t yc_over(uint32_t dst, yc_color src) {
     return out;
 }
 
-#define H(x) yc_rgb_hex(0x##x)
+#define H(x) kit_rgb_hex(0x##x)
 
 /* ---- the palette ---- */
 
-static const uint32_t yc__badges_dark[YC_BADGE_COLORS] = { 0xF2949F, 0xF5B07E, 0xEBCB72, 0x9AD3A2, 0x7DD3CB,
+static const uint32_t yc__badges_dark[KIT_BADGE_COLORS] = { 0xF2949F, 0xF5B07E, 0xEBCB72, 0x9AD3A2, 0x7DD3CB,
                                                           0x86C5EE, 0x9FB4F7, 0xC4A8F2, 0xEBA0D2, 0xB6BFCC };
-static const uint32_t yc__badges_light[YC_BADGE_COLORS] = { 0xD9475D, 0xDE7333, 0xB98618, 0x3E9C58, 0x1F948C,
+static const uint32_t yc__badges_light[KIT_BADGE_COLORS] = { 0xD9475D, 0xDE7333, 0xB98618, 0x3E9C58, 0x1F948C,
                                                            0x2E86C7, 0x4767DB, 0x8454D4, 0xC14596, 0x637189 };
 
 /* A kind of change in a diff: the mark color over the card in four strengths
  * (line, changed words, edge, gutter mark). */
-static yc_diff_shade yc__shade(yc_color mark, yc_color card, bool dark) {
+static kit_diff_shade yc__shade(kit_color mark, kit_color card, bool dark) {
     static const float td[4] = { 0.21f, 0.36f, 0.46f, 0.75f }, tl[4] = { 0.16f, 0.30f, 0.42f, 0.62f };
     const float *t = dark ? td : tl;
-    yc_diff_shade s = { yc_mix(mark, card, t[0]), yc_mix(mark, card, t[1]), yc_mix(mark, card, t[2]), yc_mix(mark, card, t[3]) };
+    kit_diff_shade s = { kit_mix(mark, card, t[0]), kit_mix(mark, card, t[1]), kit_mix(mark, card, t[2]), kit_mix(mark, card, t[3]) };
     return s;
 }
 
@@ -64,19 +64,19 @@ static yc_diff_shade yc__shade(yc_color mark, yc_color card, bool dark) {
  * dark theme) or down until its darkest is empty (a light one). A gray text gives white or black; a tinted one
  * (One Dark's blue-gray, Solarized's teal) a white or black of its hue, so the derived colors keep the theme's tone
  * instead of washing it toward gray, at about the same strength. */
-static yc_color yc__ink(yc_color text, bool dark) {
+static kit_color yc__ink(kit_color text, bool dark) {
     float hi = text.r > text.g ? text.r : text.g, lo = text.r < text.g ? text.r : text.g;
     if (text.b > hi) hi = text.b;
     if (text.b < lo) lo = text.b;
     float shift = dark ? 1.0f - hi : -lo;
-    yc_color c = { text.r + shift, text.g + shift, text.b + shift, 1.0f };
+    kit_color c = { text.r + shift, text.g + shift, text.b + shift, 1.0f };
     return c;
 }
 
-void yc_palette_build(const yc_theme_tokens *t, yc_palette *p) {
+void kit_palette_build(const kit_theme_tokens *t, kit_palette *p) {
     bool d = t->dark;
-    yc_color white = H(FFFFFF), black = H(000000), ink = yc__ink(t->text, d);
-    yc_color tab;
+    kit_color white = H(FFFFFF), black = H(000000), ink = yc__ink(t->text, d);
+    kit_color tab;
     float fill, edge;
     if (t->tinted_tab) { tab = t->accent_fill; fill = d ? 0.24f : 0.1f; edge = d ? 0.6f : 0.45f; }
     else { tab = ink; fill = d ? 0.085f : 0.04f; edge = d ? 0.14f : 0.11f; }
@@ -85,16 +85,16 @@ void yc_palette_build(const yc_theme_tokens *t, yc_palette *p) {
     p->frame_bg = t->frame;
     p->sidebar_bg = p->editor_bg = t->card;
     p->popup_bg = t->popup;
-    p->tab_fill = yc_mix(tab, t->card, fill);
-    p->tab_edge = yc_mix(tab, t->card, edge);
+    p->tab_fill = kit_mix(tab, t->card, fill);
+    p->tab_edge = kit_mix(tab, t->card, edge);
     p->ink = ink;
-    p->group_bg = yc_mix(ink, t->card, d ? 0.035f : 0.03f);
-    p->border = yc_mix(ink, t->card, d ? 0.07f : 0.09f);
-    p->popup_border = yc_alpha(ink, d ? 0.09f : 0.08f);
-    p->shadow = yc_alpha(black, d ? 0.5f : 0.14f);
-    p->tab_divider = yc_alpha(ink, d ? 0.08f : 0.1f);
-    p->scrim = yc_alpha(black, d ? 0.4f : 0.08f);
-    p->scrim_strong = yc_alpha(black, d ? 0.5f : 0.3f);
+    p->group_bg = kit_mix(ink, t->card, d ? 0.035f : 0.03f);
+    p->border = kit_mix(ink, t->card, d ? 0.07f : 0.09f);
+    p->popup_border = kit_alpha(ink, d ? 0.09f : 0.08f);
+    p->shadow = kit_alpha(black, d ? 0.5f : 0.14f);
+    p->tab_divider = kit_alpha(ink, d ? 0.08f : 0.1f);
+    p->scrim = kit_alpha(black, d ? 0.4f : 0.08f);
+    p->scrim_strong = kit_alpha(black, d ? 0.5f : 0.3f);
     p->text = t->text;
     p->text_muted = t->text_muted;
     p->text_dim = t->text_dim;
@@ -103,61 +103,61 @@ void yc_palette_build(const yc_theme_tokens *t, yc_palette *p) {
     p->accent_fill = t->accent_fill;
     p->error = t->error;
     p->warning = p->status_message = t->warning;
-    p->hover = yc_alpha(ink, d ? 0.05f : 0.045f);
-    p->selected = yc_mix(t->accent_fill, t->card, d ? 0.32f : 0.16f);
-    p->selected_inactive = yc_mix(ink, t->card, d ? 0.12f : 0.07f);
-    p->selected_unfocused = yc_mix(t->accent_fill, t->card, d ? 0.16f : 0.08f);
-    p->switch_off = yc_alpha(ink, d ? 0.16f : 0.14f);
+    p->hover = kit_alpha(ink, d ? 0.05f : 0.045f);
+    p->selected = kit_mix(t->accent_fill, t->card, d ? 0.32f : 0.16f);
+    p->selected_inactive = kit_mix(ink, t->card, d ? 0.12f : 0.07f);
+    p->selected_unfocused = kit_mix(t->accent_fill, t->card, d ? 0.16f : 0.08f);
+    p->switch_off = kit_alpha(ink, d ? 0.16f : 0.14f);
     p->switch_knob = white;
-    p->separator = yc_alpha(ink, d ? 0.06f : 0.07f);
+    p->separator = kit_alpha(ink, d ? 0.06f : 0.07f);
     p->folder = t->text_muted;
     p->gutter_text = t->gutter[0];
     p->gutter_text_current = t->gutter[1];
-    p->current_line = yc_alpha(ink, d ? 0.03f : 0.025f);
+    p->current_line = kit_alpha(ink, d ? 0.03f : 0.025f);
     p->selection = t->selection;
-    p->selection_inactive = yc_mix(t->selection, yc_mix(ink, t->card, d ? 0.12f : 0.08f), 0.3f);
-    p->caret = d ? yc_mix(white, t->text, 0.4f) : black;
-    p->indent_guide = yc_alpha(ink, d ? 0.07f : 0.08f);
-    p->indent_guide_active = yc_alpha(ink, d ? 0.2f : 0.24f);
+    p->selection_inactive = kit_mix(t->selection, kit_mix(ink, t->card, d ? 0.12f : 0.08f), 0.3f);
+    p->caret = d ? kit_mix(white, t->text, 0.4f) : black;
+    p->indent_guide = kit_alpha(ink, d ? 0.07f : 0.08f);
+    p->indent_guide_active = kit_alpha(ink, d ? 0.2f : 0.24f);
     /* find results use the theme's git green: a dim yellow on a dark card turns brown, blue clashes with the selection */
-    p->search_match = yc_alpha(t->git[YC_GIT_ADDED], d ? 0.34f : 0.24f);
-    p->search_current = yc_alpha(t->git[YC_GIT_ADDED], d ? 0.62f : 0.46f);
-    p->match_brace = yc_alpha(ink, d ? 0.12f : 0.1f);
-    p->occurrence = yc_alpha(t->accent, d ? 0.14f : 0.1f);
-    p->scrollbar = yc_alpha(ink, d ? 0.16f : 0.18f);
-    p->ruler_occurrence = yc_alpha(ink, d ? 0.34f : 0.24f);
-    p->ruler_caret = yc_alpha(ink, d ? 0.55f : 0.45f);
-    p->scrollbar_active = yc_alpha(ink, d ? 0.32f : 0.36f);
-    p->drop_target = yc_alpha(t->accent, d ? 0.14f : 0.1f);
+    p->search_match = kit_alpha(t->git[KIT_GIT_ADDED], d ? 0.34f : 0.24f);
+    p->search_current = kit_alpha(t->git[KIT_GIT_ADDED], d ? 0.62f : 0.46f);
+    p->match_brace = kit_alpha(ink, d ? 0.12f : 0.1f);
+    p->occurrence = kit_alpha(t->accent, d ? 0.14f : 0.1f);
+    p->scrollbar = kit_alpha(ink, d ? 0.16f : 0.18f);
+    p->ruler_occurrence = kit_alpha(ink, d ? 0.34f : 0.24f);
+    p->ruler_caret = kit_alpha(ink, d ? 0.55f : 0.45f);
+    p->scrollbar_active = kit_alpha(ink, d ? 0.32f : 0.36f);
+    p->drop_target = kit_alpha(t->accent, d ? 0.14f : 0.1f);
     p->modified_dot = t->text;
-    for (int i = 0; i < YC_GIT_COUNT; i++) p->git[i] = t->git[i];
-    p->diff_modified = yc__shade(t->git[YC_GIT_MODIFIED], t->card, d);
-    p->diff_added = yc__shade(t->git[YC_GIT_ADDED], t->card, d);
+    for (int i = 0; i < KIT_GIT_COUNT; i++) p->git[i] = t->git[i];
+    p->diff_modified = yc__shade(t->git[KIT_GIT_MODIFIED], t->card, d);
+    p->diff_added = yc__shade(t->git[KIT_GIT_ADDED], t->card, d);
     /* deletions are a neutral gray, not the theme's red: red is kept for conflicts */
     p->diff_deleted = yc__shade(d ? H(9DA1A8) : H(70737D), t->card, d);
-    for (int i = 0; i < YC_BADGE_COLORS; i++) {
-        p->badges[i].bg = yc_rgb_hex(d ? yc__badges_dark[i] : yc__badges_light[i]);
+    for (int i = 0; i < KIT_BADGE_COLORS; i++) {
+        p->badges[i].bg = kit_rgb_hex(d ? yc__badges_dark[i] : yc__badges_light[i]);
         p->badges[i].fg = d ? H(1A1B1F) : white;
     }
-    for (int i = 0; i < YC_SC_COUNT; i++) p->syntax[i] = t->syntax[i];
+    for (int i = 0; i < KIT_SC_COUNT; i++) p->syntax[i] = t->syntax[i];
     /* Y1: each token kind's color, the theme's own or the syntax color the kinds share (Winc's Palette::token) */
-    static const signed char shared[YC_TOKEN_COLORS] = {
-        YC_SC_TEXT, YC_SC_KEYWORD, YC_SC_BUILTIN, YC_SC_BUILTIN, YC_SC_STRING, YC_SC_NUMBER, YC_SC_NUMBER, YC_SC_COMMENT,
-        YC_SC_FUNCTION, YC_SC_DECORATOR, YC_SC_PROPERTY, YC_SC_PROPERTY, YC_SC_KEYWORD, YC_SC_PROPERTY, YC_SC_DECORATOR,
-        YC_SC_BUILTIN, YC_SC_KEYWORD, YC_SC_FUNCTION, YC_SC_STRING, -1, -2 };   /* deleted: the error color; warning: the warning one */
-    for (int i = 0; i < YC_TOKEN_COLORS; i++)
+    static const signed char shared[KIT_TOKEN_COLORS] = {
+        KIT_SC_TEXT, KIT_SC_KEYWORD, KIT_SC_BUILTIN, KIT_SC_BUILTIN, KIT_SC_STRING, KIT_SC_NUMBER, KIT_SC_NUMBER, KIT_SC_COMMENT,
+        KIT_SC_FUNCTION, KIT_SC_DECORATOR, KIT_SC_PROPERTY, KIT_SC_PROPERTY, KIT_SC_KEYWORD, KIT_SC_PROPERTY, KIT_SC_DECORATOR,
+        KIT_SC_BUILTIN, KIT_SC_KEYWORD, KIT_SC_FUNCTION, KIT_SC_STRING, -1, -2 };   /* deleted: the error color; warning: the warning one */
+    for (int i = 0; i < KIT_TOKEN_COLORS; i++)
         p->tok[i] = t->tok[i].a > 0 ? t->tok[i] : shared[i] == -1 ? t->error : shared[i] == -2 ? t->warning : t->syntax[(int)shared[i]];
     for (int i = 0; i < 16; i++) p->ansi[i] = t->ansi[i];
 }
 
 /* ---- built-in themes ---- */
 
-static yc_theme_tokens yc__builtin[2];
-static yc_theme_tokens yc__added[32];
+static kit_theme_tokens yc__builtin[2];
+static kit_theme_tokens yc__added[32];
 static int yc__nadded;
 static bool yc__ready;
 
-static void yc__set(yc_color *dst, const uint32_t *src, int n) { for (int i = 0; i < n; i++) dst[i] = yc_rgb_hex(src[i]); }
+static void yc__set(kit_color *dst, const uint32_t *src, int n) { for (int i = 0; i < n; i++) dst[i] = kit_rgb_hex(src[i]); }
 
 static void yc__init(void) {
     if (yc__ready) return;
@@ -165,7 +165,7 @@ static void yc__init(void) {
     /* Winc's "Winc Night": a blue-gray charcoal. Body text at least 7:1, muted
      * text and comments 4.5:1, other syntax colors 6:1; the syntax colors share
      * lightness and chroma in OKLCH and differ only in hue. */
-    yc_theme_tokens *n = &yc__builtin[0], *l = &yc__builtin[1];
+    kit_theme_tokens *n = &yc__builtin[0], *l = &yc__builtin[1];
     memset(n, 0, sizeof *n);
     strcpy(n->id, "night"); strcpy(n->name, "Night");
     n->dark = true; n->tinted_tab = true;
@@ -195,30 +195,30 @@ static void yc__init(void) {
 }
 
 /* the built-in ones: Night, Day, then the others (themes_builtin.c) */
-static int (*yc__more)(const yc_theme_tokens **out);   /* the application's built-in themes after Night and Day */
-void yc_themes_more_set(int (*more)(const yc_theme_tokens **out)) { yc__more = more; }
-static int yc__nbuiltin(const yc_theme_tokens **more) { *more = NULL; return 2 + (yc__more ? yc__more(more) : 0); }
+static int (*yc__more)(const kit_theme_tokens **out);   /* the application's built-in themes after Night and Day */
+void kit_themes_more_set(int (*more)(const kit_theme_tokens **out)) { yc__more = more; }
+static int yc__nbuiltin(const kit_theme_tokens **more) { *more = NULL; return 2 + (yc__more ? yc__more(more) : 0); }
 
-int yc_theme_count(void) { const yc_theme_tokens *m; yc__init(); return yc__nbuiltin(&m) + yc__nadded; }
+int kit_theme_count(void) { const kit_theme_tokens *m; yc__init(); return yc__nbuiltin(&m) + yc__nadded; }
 
-const yc_theme_tokens *yc_theme_at(int i) {
-    const yc_theme_tokens *more;
+const kit_theme_tokens *kit_theme_at(int i) {
+    const kit_theme_tokens *more;
     yc__init();
     int nb = yc__nbuiltin(&more);
     if (i < 0 || i >= nb + yc__nadded) return NULL;
     return i < 2 ? &yc__builtin[i] : i < nb ? &more[i - 2] : &yc__added[i - nb];
 }
 
-const yc_theme_tokens *yc_theme_find(const char *id) {
+const kit_theme_tokens *kit_theme_find(const char *id) {
     if (!id) return NULL;
-    for (int i = yc_theme_count() - 1; i >= 0; i--)   /* added ones first: they may override a built-in id */
-        if (!strcmp(yc_theme_at(i)->id, id)) return yc_theme_at(i);
+    for (int i = kit_theme_count() - 1; i >= 0; i--)   /* added ones first: they may override a built-in id */
+        if (!strcmp(kit_theme_at(i)->id, id)) return kit_theme_at(i);
     return NULL;
 }
 
-const yc_theme_tokens *yc_theme_default(bool dark) { yc__init(); return &yc__builtin[dark ? 0 : 1]; }
+const kit_theme_tokens *kit_theme_default(bool dark) { yc__init(); return &yc__builtin[dark ? 0 : 1]; }
 
-bool yc_theme_add(const yc_theme_tokens *t) {
+bool kit_theme_add(const kit_theme_tokens *t) {
     yc__init();
     for (int i = 0; i < yc__nadded; i++)
         if (!strcmp(yc__added[i].id, t->id)) { yc__added[i] = *t; return true; }
@@ -228,4 +228,4 @@ bool yc_theme_add(const yc_theme_tokens *t) {
 }
 
 /* S6: the themes added from files forgotten (the folder read again): the built-in ones stay */
-void yc_theme_clear_added(void) { yc__nadded = 0; }
+void kit_theme_clear_added(void) { yc__nadded = 0; }

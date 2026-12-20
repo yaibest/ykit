@@ -10,9 +10,9 @@
  * They are drawn with lines, circles and rounded rects (crisp at any size, not CUI's dithered spinners), ask
  * for a frame about 30 times a second while drawn, and hold still with the Animations setting off. Nothing here
  * allocates: the glow's path is a fixed-size array on the stack. */
-#include "cuikit/kit.h"
+#include "ykit/kit.h"
 #include "kit_internal.h"
-#include "cuikit/tilefx.h"
+#include "ykit/tilefx.h"
 #include <math.h>
 #include <string.h>
 
@@ -27,7 +27,7 @@ float kit_loader_width(int style, float size) {
 static float wave(float x) { return 0.5f + 0.5f * sinf(x); }   /* 0..1 */
 
 void kit_paint_loader(cui_ctx *ui, cui_rect r, int style, cui_color c, double now) {
-    bool moving = ui_motion_on();
+    bool moving = kit_motion_on();
     float t = moving ? (float)fmod(now, 1000.0) : 0.35f;   /* a still frame with the Animations setting off */
     float s = r.h < r.w ? r.h : r.w;
     if (style == KIT_LOADER_DOTS) s = r.h;
@@ -101,7 +101,7 @@ static void paint_loader(cui_ctx *ui, cui_rect r, void *user) {
 
 void kit_loader_ex(cui_ctx *ui, int style, float size, const kit_loader_opts *o) {
     if (size <= 0) size = 14;
-    loader_paint l = { style, o && o->color.a > 0 ? o->color : ui_c(ui_pal()->text_muted) };
+    loader_paint l = { style, o && o->color.a > 0 ? o->color : kit_c(kit_pal()->text_muted) };
     cui_canvas_ex(ui, "kit-loader", CUI_PX(kit_loader_width(style, size)), CUI_PX(size), paint_loader, &l, sizeof l, &(cui_canvas_opts){ .no_input = true });
 }
 
@@ -118,17 +118,17 @@ static int glow_full;   /* self test: frames the glow was drawn at full strength
 int kit_glow_test_full(void) { return glow_full; }
 
 /* hue (0..1, wrapping), saturation and value to a color */
-static yc_color hsv(float h, float s, float v) {
+static kit_color hsv(float h, float s, float v) {
     h = (h - floorf(h)) * 6.0f;
     int i = (int)h;
     float f = h - (float)i, p = v * (1 - s), q = v * (1 - s * f), u = v * (1 - s * (1 - f));
     switch (i % 6) {
-    case 0: return (yc_color){ v, u, p, 1 };
-    case 1: return (yc_color){ q, v, p, 1 };
-    case 2: return (yc_color){ p, v, u, 1 };
-    case 3: return (yc_color){ p, q, v, 1 };
-    case 4: return (yc_color){ u, p, v, 1 };
-    default: return (yc_color){ v, p, q, 1 };
+    case 0: return (kit_color){ v, u, p, 1 };
+    case 1: return (kit_color){ q, v, p, 1 };
+    case 2: return (kit_color){ p, v, u, 1 };
+    case 3: return (kit_color){ p, q, v, 1 };
+    case 4: return (kit_color){ u, p, v, 1 };
+    default: return (kit_color){ v, p, q, 1 };
     }
 }
 
@@ -136,8 +136,8 @@ void kit_glow_paint(cui_ctx *ui, cui_rect r, float radius, const kit_glow_look *
     if (g->k <= 0.004f || r.w < 4 || r.h < 4) return;
     /* CUI's spotlight beam: the border lit near a point going slowly round it, fading out within reach, crisp (no
      * halo); its color going round the hues as it runs (GLOW_HUE_S a turn), softer on a dark ground, deeper on a light */
-    bool dark = ui_pal()->dark;
-    cui_color c = ui_c(hsv((float)(g->t / GLOW_HUE_S), dark ? 0.6f : 0.8f, dark ? 1.0f : 0.85f));
+    bool dark = kit_pal()->dark;
+    cui_color c = kit_c(hsv((float)(g->t / GLOW_HUE_S), dark ? 0.6f : 0.8f, dark ? 1.0f : 0.85f));
     c.a = (uint8_t)(255 * g->k);
     float lap = g->lap > 0 ? g->lap : GLOW_LAP, reach = g->reach > 0 ? g->reach : GLOW_REACH;
     cui_draw_border_beam(ui, r, CUI_CORNERS(radius), tile_beam_along(g->t, lap, 2 * (r.w + r.h)), reach, c);   /* (CUI's perimeter) */
@@ -147,9 +147,9 @@ static void paint_glow(cui_ctx *ui, cui_rect r, void *user) {
     const glow_paint *g = user;
     if (g->k <= 0.004f || r.w < 8 || r.h < 8) return;
     if (g->k >= 0.999f) glow_full++;
-    double t = ui_motion_on() ? fmod(cui_time(ui), 3600.0) : 0;
+    double t = kit_motion_on() ? fmod(cui_time(ui), 3600.0) : 0;
     kit_glow_paint(ui, r, g->radius, &(kit_glow_look){ .k = g->k, .t = t });   /* over the box's own border (drawn inside r) */
-    if (ui_motion_on()) cui_request_wakeup(ui, FRAME);
+    if (kit_motion_on()) cui_request_wakeup(ui, FRAME);
 }
 
 void kit_glow_begin(cui_ctx *ui) { cui_box_begin(ui, &(cui_box){ .dir = CUI_STACK, .width = CUI_FILL }); }

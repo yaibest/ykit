@@ -52,7 +52,7 @@ int kit__snprintf(char *buf, size_t cap, const char *fmt, ...) {
  * ui_baseline and optical_center, Apache-2.0): the baseline at the row's middle
  * plus the font's optical center, (x-height + cap height) / 4, rounded; so
  * lowercase letters sit level with icons and buttons. Returns the y to draw at. */
-float ui_text_top(cui_ctx *ui, cui_font font, float size, float row_y, float row_h) {
+float kit_text_top(cui_ctx *ui, cui_font font, float size, float row_y, float row_h) {
     float k = optical[font == CUI_FONT_MONO];
     if (k <= 0) k = 0.3127f;   /* SF Pro's */
     float baseline = floorf(row_y + row_h / 2 + k * size + 0.5f);
@@ -61,7 +61,7 @@ float ui_text_top(cui_ctx *ui, cui_font font, float size, float row_y, float row
 }
 
 /* an icon's center in a row, level with the row's text (Winc's icon_center_y): to half pixels */
-float ui_icon_center_y(cui_ctx *ui, float size, float row_y, float row_h) {
+float kit_icon_center_y(cui_ctx *ui, float size, float row_y, float row_h) {
     float k = optical[0] > 0 ? optical[0] : 0.3127f;
     float baseline = floorf(row_y + row_h / 2 + k * size + 0.5f);
     (void)ui;
@@ -69,12 +69,12 @@ float ui_icon_center_y(cui_ctx *ui, float size, float row_y, float row_h) {
 }
 
 
-bool ui_hovering(cui_ctx *ui, const char *id) {
+bool kit_hovering(cui_ctx *ui, const char *id) {
     cui_id hot = cui_hovered_id(ui);
     return hot && hot == cui_make_id(ui, id);
 }
 
-cui_canvas_result ui_painted(cui_ctx *ui, const char *id, cui_size w, cui_size h, cui_paint_fn paint, const void *data, size_t size) {
+cui_canvas_result kit_painted(cui_ctx *ui, const char *id, cui_size w, cui_size h, cui_paint_fn paint, const void *data, size_t size) {
     return cui_canvas(ui, id, w, h, paint, data, size);
 }
 

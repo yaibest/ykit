@@ -1,8 +1,8 @@
 /* A project tile's state and its one-shot animations (docs/design/product/project-dock.md "状态和动画", batch 14 D2),
  * without CUI: which state a project shows, and whether its change starts an animation now. kit_tile (kit.h) paints
  * from it. Pure (unit tested: tests/unit/test_tilefx.c). */
-#ifndef YC_UI_TILEFX_H
-#define YC_UI_TILEFX_H
+#ifndef KIT_TILEFX_H
+#define KIT_TILEFX_H
 
 #include <stdbool.h>
 #include <stdint.h>
