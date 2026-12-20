@@ -35,7 +35,7 @@ static int slot(const char *id, bool make) {
     if (!make) return -1;
     for (int i = 0; i < DRAGS; i++)
         if (!slots[i].id[0]) {
-            yc_snprintf(slots[i].id, sizeof slots[i].id, "%s", id);
+            kit__snprintf(slots[i].id, sizeof slots[i].id, "%s", id);
             slots[i].lo = 1e9f; slots[i].hi = -1e9f;
             return i;
         }

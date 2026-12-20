@@ -61,7 +61,7 @@ static int depth;
 
 static int grip(const char *id) {
     for (int i = 0; i < GRIPS; i++) if (grips[i].id[0] && !strcmp(grips[i].id, id)) return i;
-    for (int i = 0; i < GRIPS; i++) if (!grips[i].id[0]) { yc_snprintf(grips[i].id, sizeof grips[i].id, "%s", id); return i; }
+    for (int i = 0; i < GRIPS; i++) if (!grips[i].id[0]) { kit__snprintf(grips[i].id, sizeof grips[i].id, "%s", id); return i; }
     return -1;
 }
 

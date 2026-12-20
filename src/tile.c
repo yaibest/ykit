@@ -212,9 +212,9 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
     cui_vec2 at = d < 30 ? (cui_vec2){ box.x + d - 6.5f, box.y + 6.5f } : (cui_vec2){ box.x + d - 2, box.y + 2 };   /* (small: inside) */
     if (ask) {
         char n[8];
-        if (ask == TILE_ERROR) yc_snprintf(n, sizeof n, "!");
-        else if (t->count > 99) yc_snprintf(n, sizeof n, "99+");
-        else yc_snprintf(n, sizeof n, "%d", t->count > 0 ? t->count : 1);
+        if (ask == TILE_ERROR) kit__snprintf(n, sizeof n, "!");
+        else if (t->count > 99) kit__snprintf(n, sizeof n, "99+");
+        else kit__snprintf(n, sizeof n, "%d", t->count > 0 ? t->count : 1);
         bool small = d < 30;
         float bfs = small ? 9 : 10.5f, tw = cui_measure_text(ui, CUI_FONT_MEDIUM, bfs, n, -1).width, bh = small ? 13 : 17, bw = fmaxf(bh, tw + (small ? 6 : 8));
         cui_rect b = small ? (cui_rect){ box.x + d - bw, box.y, bw, bh } : (cui_rect){ at.x - bw / 2 + 2, at.y - bh / 2 - 1, bw, bh };

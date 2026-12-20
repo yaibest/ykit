@@ -40,7 +40,7 @@ void kit_menu_end(cui_ctx *ui) { cui_popover_end(ui); }
 
 bool kit_dropdown_begin_ex(cui_ctx *ui, const char *id, const kit_dropdown_opts *o) {
     char menu_id[96];
-    yc_snprintf(menu_id, sizeof menu_id, "%s-menu", id);
+    kit__snprintf(menu_id, sizeof menu_id, "%s-menu", id);
     bool open = cui_popover_is_open(ui, menu_id), clicked;
     cui_push_id(ui, id);
     if (o->label) clicked = cui_button(ui, o->label, .variant = CUI_BUTTON_GHOST, .size = CUI_SIZE_SM, .icon = o->icon, .icon_right = CUI_ICON_CHEVRON_DOWN,
@@ -81,7 +81,7 @@ bool kit_menu_item_ex(cui_ctx *ui, const char *label, const kit_menu_item_opts *
         return cui_menu_item(ui, label, .icon = CUI_ICON_TERMINAL, .shortcut = keys, .checked = o->checked, .disabled = o->disabled, .danger = o->danger);
     if (o->brand) {
         menu_mark m;
-        yc_snprintf(m.brand, sizeof m.brand, "%s", brand);
+        kit__snprintf(m.brand, sizeof m.brand, "%s", brand);
         return cui_menu_item(ui, label, .icon_paint = paint_menu_mark, .icon_user = &m, .icon_user_size = sizeof m, .shortcut = keys,
                              .checked = o->checked, .disabled = o->disabled, .danger = o->danger);
     }
@@ -282,7 +282,7 @@ static void paint_check(cui_ctx *ui, cui_rect r, void *user) {
 bool kit_checkbox(cui_ctx *ui, const char *id, const char *label, bool *on) {
     check_paint c;
     memset(&c, 0, sizeof c);
-    yc_snprintf(c.label, sizeof c.label, "%s", label);
+    kit__snprintf(c.label, sizeof c.label, "%s", label);
     c.on = *on;
     c.hovered = kit_hovering(ui, id);
     float w = 21 + cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, c.label, -1).width + 6;
@@ -375,22 +375,22 @@ void kit_paint_fade_edge(cui_ctx *ui, cui_rect line, float right, float width, k
 void kit_count_text(char *out, size_t cap, long long n) {
     static const char units[] = "KMB";
     if (n < 0) n = 0;
-    if (n < 1000) { yc_snprintf(out, cap, "%lld", n); return; }
+    if (n < 1000) { kit__snprintf(out, cap, "%lld", n); return; }
     double v = (double)n;
     int u = -1;
     while (v >= 999.5 && u < 2) { v /= 1000.0; u++; }
     if (v < 99.95) {
-        yc_snprintf(out, cap, "%.1f%c", v, units[u]);
+        kit__snprintf(out, cap, "%.1f%c", v, units[u]);
         char *dot = strstr(out, ".0");
         if (dot && dot[2] == units[u]) memmove(dot, dot + 2, strlen(dot + 2) + 1);
-    } else yc_snprintf(out, cap, "%.0f%c", v, units[u]);
+    } else kit__snprintf(out, cap, "%.0f%c", v, units[u]);
 }
 
 /* "45s", "3m 10s" (status_elapsed) */
 void kit_duration_text(char *out, size_t cap, int secs) {
     if (secs >= 60 && kit_host_get()->elapsed) kit_host_get()->elapsed(out, cap, secs / 60, secs % 60);
-    else if (secs >= 60) yc_snprintf(out, cap, "%dm %ds", secs / 60, secs % 60);
-    else yc_snprintf(out, cap, "%ds", secs < 0 ? 0 : secs);
+    else if (secs >= 60) kit__snprintf(out, cap, "%dm %ds", secs / 60, secs % 60);
+    else kit__snprintf(out, cap, "%ds", secs < 0 ? 0 : secs);
 }
 
 /* ---- the projects' Dock (batch 14 D3): CUI's dock, steady, each item a project tile (tile.c) ---- */

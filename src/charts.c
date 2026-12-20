@@ -142,8 +142,8 @@ kit_chart_hit kit_bar_chart(cui_ctx *ui, const char *id, const kit_bars *b, floa
     bars_paint d;
     d.b = *b;
     d.hover = -1;
-    yc_snprintf(d.lab[0], sizeof d.lab[0], "%s", b->y_max ? b->y_max : "");
-    yc_snprintf(d.lab[1], sizeof d.lab[1], "%s", b->line_label ? b->line_label : "");
+    kit__snprintf(d.lab[0], sizeof d.lab[0], "%s", b->y_max ? b->y_max : "");
+    kit__snprintf(d.lab[1], sizeof d.lab[1], "%s", b->line_label ? b->line_label : "");
     d.b.y_max = d.b.line_label = NULL;   /* (the paint uses lab[]) */
     int64_t top = 0;
     for (int i = 0; i < b->buckets && i < KIT_BARS_MAX; i++) {
@@ -155,7 +155,7 @@ kit_chart_hit kit_bar_chart(cui_ctx *ui, const char *id, const kit_bars *b, floa
         int64_t s = 0;
         for (int g = 0; g < b->groups; g++) s += b->v[i * b->groups + g];
         char key[24];
-        yc_snprintf(key, sizeof key, "bar%d", i);
+        kit__snprintf(key, sizeof key, "bar%d", i);
         d.shown[i] = cui_animate_ease(ui, cui_make_id(ui, key), top > 0 ? (float)((double)s / (double)top) : 0, 0.22f);
     }
     /* the hovered bucket from last frame's rectangle, so this frame's paint dims the others */
