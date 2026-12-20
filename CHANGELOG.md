@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.11.0 (2026-12-21)
+
+- `ykit/composer.h`: the composer's parts: the input bar (`kit_composer`: CUI's chat composer in the kit's look, at
+  most 40 % of the pane, the running light round it), the lists floating above it (`kit_float_list_begin`) and their
+  rows (`kit_mention_row_paint`, `kit_command_row_paint`), a toolbar chip with a menu above it (`kit_chip_menu_begin`).
+  From ycode's composer, drawn the same.
+
 ## 0.10.0 (2026-12-21)
 
 - `ykit/askcard.h`: a request card in the composer's place (`kit_ask_card`: a floating popup's look fading in over 180
