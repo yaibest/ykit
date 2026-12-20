@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.9.0 (2026-12-21)
+
+- `ykit/msgcard.h`: a message card (`kit_msg_card_build`: who it is from as a chip, facts after it and on a second row,
+  the body as markdown folded at `KIT_CARD_BODY_SHUT` with the fold link, a note, the program's links), and its body
+  alone (`kit_card_body`, `kit_card_body_guess`). From ycode's cards of messages between threads, drawn the same.
+
 ## 0.8.0 (2026-12-21)
 
 - `ykit/toolrow.h`: an agent's tool call (or a step of its work) as a conversation's row (`kit_tool_row_paint`: the
