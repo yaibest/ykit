@@ -6,7 +6,7 @@ if(NOT TARGET cui)
     message(FATAL_ERROR "ykit: add CUI first (a target named cui)")
 endif()
 file(GLOB YKIT_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
-list(REMOVE_ITEM YKIT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/term.c)   # (ykit_term's, below)
+list(REMOVE_ITEM YKIT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/term.c)   # (ykit_term's, below; src/editor/: ykit_editor's)
 # the tray (ykit/tray.h): tray_win.c and tray_other.c are in the glob and guard themselves; macOS's is Objective-C
 if(APPLE)
     enable_language(OBJC)
@@ -33,4 +33,14 @@ if(YKIT_GHOSTTY)
     set_target_properties(ykit_term PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
     target_include_directories(ykit_term PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(ykit_term PUBLIC ykit ${YKIT_GHOSTTY} ymedia ybase)
+endif()
+
+# ykit_editor (ykit/editor.h): the code editor, when the program has ybase (ytext, ysyntax, yos: the mapped files, the
+# analysis thread's wake). The program links it beside ykit and gives it kit_editor_host.
+if(TARGET ytext OR YKIT_EDITOR)
+    file(GLOB YKIT_EDITOR_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/editor/*.c)
+    add_library(ykit_editor STATIC ${YKIT_EDITOR_SOURCES})
+    set_target_properties(ykit_editor PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+    target_include_directories(ykit_editor PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(ykit_editor PUBLIC ykit ysyntax ytext yos_desktop yos ybase uv_a)
 endif()

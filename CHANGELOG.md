@@ -2,6 +2,17 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.7.0 (2026-12-20)
+
+- `ykit/editor.h` (the `ykit_editor` target, when the program has ybase's `ytext`; `YKIT_EDITOR` builds it before ybase
+  is added): ycode's code editor, a document per pane (`kit_editor_use`, `kit_editor_view`), with all it asks of the
+  program in `kit_editor_host` (`ykit/editor_host.h`: messages by name with variables, the commands' shortcuts and
+  settings, the code's size, the languages, the project's file index, folder listings, problems and change marks
+  borrowed for the frame, saving, translating, navigation, a toast, and the program's own pieces: links, blame,
+  formatting, asking its agent, backups and putting a document away). `ykit/editor_internal.h` is for those pieces
+  (the document type and the current document, `D`). From ycode's editor, drawn and behaving the same; its names
+  `kit_editor_*` (ycode's `ui_editor_*`, `ui_doc_status`, `YC_EDITOR_SLOTS`, `ui_smooth_caret` before).
+
 ## 0.6.0 (2026-12-20)
 
 - `ykit/term.h` (the `ykit_term` target, when the program gives libghostty-vt's target as `YKIT_GHOSTTY`; it also needs

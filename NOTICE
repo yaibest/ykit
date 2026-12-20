@@ -28,6 +28,15 @@ source at the top:
     src/host.c (kit_text_top, kit_icon_center_y)  crates/winc-app/src/view.rs (ui_baseline, optical_center)
     src/kit.c, src/widgets.c, src/controls.c,   crates/winc-app/src/view.rs (draw_button, draw_toggle, field_box,
     include/ykit/kit.h                        draw_card), view/workspace/sidebar.rs (rows), view/popup_menu.rs
+    src/editor/editor.c                         crates/winc-app/src/app/editor/sticky.rs (sticky lines),
+                                                view/editor/area.rs, caret.rs, app/editor/scrollbar.rs (current line,
+                                                caret, overlay scrollbar), app/animation/caret.rs (the caret's slide),
+                                                app/input/context_menu/menus.rs (editor_menu), view/editor/caret.rs
+                                                (draw_selection), view/editor/area/line.rs (the code baseline)
+    src/editor/fold.c                           crates/winc-app/src/app/editor/folding.rs (fold_column),
+                                                view/editor/area/gutter.rs (draw_fold_arrow), area/line.rs (the folded chip)
+    src/editor/find.c                           crates/winc-app/src/view/overlays.rs (draw_search_bar),
+                                                layout/overlays.rs (SearchParts), app/workspace/picker.rs (sizes)
 
 The kit was written for ycode (https://github.com/yaibest/ycode) and taken out of
-it on 2026-12-19, its history kept there.
+it on 2026-12-19 (the editor, src/editor/, on 2026-12-20), its history kept there.

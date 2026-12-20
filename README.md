@@ -17,6 +17,13 @@ looks and moves the same in both.
 - `ykit/metrics.h`: the sizes (rows, buttons, text), Winc's.
 - `ykit/tray.h`: a tray icon and its menu (macOS's menu bar, Windows' notification area; none on Linux yet),
   beside a CUI window (its loop delivers the clicks) or alone (`kit_tray_run`). Moved here from ycode's `os/tray`.
+- `ykit/tree.h`, `ykit/tabs.h`, `ykit/dockbar.h`: a tree's row, a strip's tab, the bottom Dock's handle and slots.
+- `ykit/term.h` (target `ykit_term`, with libghostty-vt): a terminal, bytes in and out through `kit_term_host`.
+- `ykit/editor.h` (target `ykit_editor`, with ybase's `ytext`, `ysyntax`, `yos`): a code editor, a document per pane
+  (highlighting, multiple carets, undo, find and replace, folds, typing's pairs and indents, word completion and a
+  completion list, a background analysis thread); what it needs of the program (words, shortcuts, settings, the
+  project's files and problems, saving) through `kit_editor_host` (`ykit/editor_host.h`). A program's own pieces of
+  the editor (ycode's: reading files from its core, backups, links, blame) include `ykit/editor_internal.h`.
 
 ## Use
 
