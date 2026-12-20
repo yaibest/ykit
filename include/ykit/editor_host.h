@@ -62,7 +62,8 @@ typedef struct {
     size_t translate_in;                          /* the most of a selection it takes (cut at a character) */
     bool (*nav_shown)(void);                      /* navigate's results showing: Return, Esc, up and down are theirs */
     bool testing;                                 /* a self test runs: what it drew kept for it to ask */
-    bool steady_caret;                            /* the caret never blinks off (pictures compared byte for byte) */
+    bool steady;                                  /* pictures compared byte for byte: the caret never blinks off, the
+                                                   * overlay scrollbar shows only while hovered (no timed fade) */
     void (*navigate)(cui_ctx *ui, bool usages);   /* F12: the definitions (or uses) of the name at the caret, the project's */
     void (*open_query)(cui_ctx *ui, const char *q);   /* the program's picker on a query ("*" bookmarks) */
     bool (*follow_link)(cui_ctx *ui, size_t at);  /* the link at a byte followed (links: a path, a URL) */

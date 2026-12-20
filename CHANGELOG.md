@@ -2,6 +2,14 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.8.0 (2026-12-21)
+
+- `ykit/toolrow.h`: an agent's tool call (or a step of its work) as a conversation's row (`kit_tool_row_paint`: the
+  chevron, the kind's icon `kit_tool_icon` / `KIT_TK_*`, a state's mark or a role's avatar, the verb and its object,
+  shimmering while it runs, something dim at the right). From ycode's conversation, drawn the same.
+- `kit_editor_host.steady_caret` is now `steady`: besides the caret, the editor's overlay scrollbar shows only while
+  hovered (no timed fade), for pictures compared byte for byte.
+
 ## 0.7.0 (2026-12-20)
 
 - `ykit/editor.h` (the `ykit_editor` target, when the program has ybase's `ytext`; `YKIT_EDITOR` builds it before ybase

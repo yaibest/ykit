@@ -1630,7 +1630,7 @@ static void editor_frame(cui_ctx *ui) {
         if (D.sb_opacity < 0) D.sb_opacity = 0;
         if (D.sb_opacity > 1) D.sb_opacity = 1;
         if (show || D.sb_opacity > 0) cui_request_wakeup(ui, 1.0f / 60);
-        e.bar_opacity = D.sb_opacity;
+        e.bar_opacity = kit_ed_host.steady ? (e.scroll_hover || e.hscroll_hover ? 1 : 0) : D.sb_opacity;   /* (steady: no timed fade) */
     }
     e.focused = D.was_focused;   /* D.focused is set again below, once the canvas is built */
     e.has_selection = D.caret != D.anchor;
@@ -1673,7 +1673,7 @@ static void editor_frame(cui_ctx *ui) {
             D.blink_t = now;   /* solid while it moves */
         }
     }
-    bool pixel = kit_ed_host.steady_caret;   /* pictures compared byte for byte: no blink phase */
+    bool pixel = kit_ed_host.steady;   /* pictures compared byte for byte: no blink phase */
     e.show_caret = fmod(now - D.blink_t, 2 * BLINK) < BLINK || pixel;   /* pixel shots: no blink phase */
     if (D.was_focused) {
         cui_request_wakeup(ui, (float)(BLINK - fmod(now - D.blink_t, BLINK)));
