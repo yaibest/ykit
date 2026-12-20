@@ -2,6 +2,10 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.11.1 (2026-12-21)
+
+- `ykit_editor` is built only when the program sets `YKIT_EDITOR` (before, also whenever ybase's `ytext` was there).
+
 ## 0.11.0 (2026-12-21)
 
 - `ykit/composer.h`: the composer's parts: the input bar (`kit_composer`: CUI's chat composer in the kit's look, at

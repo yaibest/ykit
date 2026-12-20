@@ -35,9 +35,10 @@ if(YKIT_GHOSTTY)
     target_link_libraries(ykit_term PUBLIC ykit ${YKIT_GHOSTTY} ymedia ybase)
 endif()
 
-# ykit_editor (ykit/editor.h): the code editor, when the program has ybase (ytext, ysyntax, yos: the mapped files, the
-# analysis thread's wake). The program links it beside ykit and gives it kit_editor_host.
-if(TARGET ytext OR YKIT_EDITOR)
+# ykit_editor (ykit/editor.h): the code editor, when the program asks for it (YKIT_EDITOR ON; it needs ybase's ytext,
+# ysyntax, yos: the mapped files, the analysis thread's wake). The program links it beside ykit and gives it
+# kit_editor_host. (Asked, not by ybase being there: a program with ybase and no editor does not build one.)
+if(YKIT_EDITOR)
     file(GLOB YKIT_EDITOR_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/editor/*.c)
     add_library(ykit_editor STATIC ${YKIT_EDITOR_SOURCES})
     set_target_properties(ykit_editor PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
