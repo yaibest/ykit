@@ -2,6 +2,14 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.6.0 (2026-12-20)
+
+- `ykit/term.h` (the `ykit_term` target, when the program gives libghostty-vt's target as `YKIT_GHOSTTY`; it also needs
+  ybase's `ymedia`): a terminal (`kit_term`): bytes in (`kit_term_feed`), bytes out and its size through `kit_term_host`,
+  drawn with `kit_term_view` and the program's words in `kit_term_look`; the selection, keys, the mouse and the wheel to a
+  program that tracks them, bracketed paste, Kitty images, an input method's composition, its title, bell and
+  notifications. From ycode's terminal, drawn and behaving the same.
+
 ## 0.5.0 (2026-12-20)
 
 - `ykit/dockbar.h`: the bottom Dock's handle (`kit_dock_handle_paint`: dots in the program's colors, breathing while
