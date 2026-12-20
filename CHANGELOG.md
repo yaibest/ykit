@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.10.0 (2026-12-21)
+
+- `ykit/askcard.h`: a request card in the composer's place (`kit_ask_card`: a floating popup's look fading in over 180
+  ms; `kit_ask_body`: its body scrolling past the program's share of the pane), a button showing the key that answers
+  the same (`kit_key_button`), and a question's option as a row (`kit_choice_row`: its number, label, description, a
+  tick). From ycode's request card and question form, drawn the same.
+
 ## 0.9.0 (2026-12-21)
 
 - `ykit/msgcard.h`: a message card (`kit_msg_card_build`: who it is from as a chip, facts after it and on a second row,
