@@ -86,10 +86,12 @@ static void send_input(const kit_term *x, const char *data, size_t len) {
     x->host.write(x->host.u, data, len);
 }
 
-/* replies the terminal owes the program (cursor position, device attributes...) */
+/* replies the terminal owes the program (cursor position, device attributes...): its own way when the host has one */
 static void on_write_pty(GhosttyTerminal t, void *user, const uint8_t *data, size_t len) {
     ui_term *x = user;
-    send_input(x, (const char *)data, len);
+    if (!len) return;
+    if (x->host.reply) x->host.reply(x->host.u, (const char *)data, len);
+    else send_input(x, (const char *)data, len);
 }
 
 static void apply_theme(ui_term *x);
@@ -214,7 +216,8 @@ void kit_term_size(const kit_term *x, int *cols, int *rows, unsigned long *claim
 unsigned long kit_term_resizes(const kit_term *x) { return x->resizes; }
 const char *kit_term_tail(const kit_term *x) { return x->tail; }
 uint64_t kit_term_fed(const kit_term *x) { return x->fed; }
-void kit_term_reattach(kit_term *x) { if (x->started && !x->exited) x->started = false; }
+/* (focused, it claims the size again once opened: attaching again does not take it from another client) */
+void kit_term_reattach(kit_term *x) { if (x->started && !x->exited) { x->started = false; x->was_focused = false; } }
 void kit_term_exited(kit_term *x) { x->exited = true; x->started = false; }
 void kit_term_restart(kit_term *x) {
     x->exited = false;

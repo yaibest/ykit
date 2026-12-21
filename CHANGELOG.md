@@ -2,6 +2,14 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.12.0 (2026-12-21)
+
+- `kit_term_host.reply`: the emulator's replies to its program's queries (cursor position, device attributes, colors)
+  go here, apart from what the person typed (`write`); NULL sends them through `write` as before. A program sharing one
+  shell between windows can tell them apart: a window in the background answering the shell's queries is not typing.
+- `kit_term_reattach`: a focused terminal claims the size again once it has opened (`KIT_TERM_CLAIM` after
+  `KIT_TERM_OPEN`), since attaching again no longer has to take it.
+
 ## 0.11.1 (2026-12-21)
 
 - `ykit_editor` is built only when the program sets `YKIT_EDITOR` (before, also whenever ybase's `ytext` was there).

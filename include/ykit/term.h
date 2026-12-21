@@ -20,7 +20,10 @@ enum { KIT_TERM_OPEN, KIT_TERM_RESIZE, KIT_TERM_CLAIM };   /* kit_term_host.size
 
 typedef struct {
     void *u;
-    void (*write)(void *u, const char *data, size_t len);   /* keys, text, a paste, the emulator's replies: to its program */
+    void (*write)(void *u, const char *data, size_t len);   /* keys, text, a paste, the mouse: to its program */
+    /* the emulator's replies to its program's queries (cursor position, device attributes, colors): no one typed them,
+     * so a program sharing the terminal between windows does not take them as the person's (NULL: through write) */
+    void (*reply)(void *u, const char *data, size_t len);
     /* what: KIT_TERM_OPEN (the program to start, or to attach again: true if it starts afresh, so "starting" shows until
      * its first byte), KIT_TERM_RESIZE (the grid took a new size), KIT_TERM_CLAIM (it gained focus: its size is the one) */
     bool (*size)(void *u, int what, int cols, int rows);
