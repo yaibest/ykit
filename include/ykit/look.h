@@ -91,10 +91,10 @@ float kit_text_top(cui_ctx *ui, cui_font font, float size, float row_y, float ro
 /* ---- what the application gives the kit (kit_set_host): its words, its shortcuts, its marks, its code colors ---- */
 
 typedef struct {
-    const char *(*reset)(void);              /* a setting row's reset button's word (the language may change); NULL "Reset" */
-    /* a duration's text ("3m 10s", "45s": kit_duration_text) from minutes and seconds; NULL: English */
+    const char *(*reset)(void);              /* a setting row's reset button's word (the language may change); NULL YKit's */
+    /* a duration's text over a minute ("3m 10s": kit_duration_text) from minutes and seconds; NULL: YKit's */
     void (*elapsed)(char *out, size_t cap, long m, long s);
-    /* a folding section's counts beside its title (kind: 0 waiting, 1 to review, 2 running); NULL: the number */
+    /* a folding section's counts beside its title (kind: 0 waiting, 1 to review, 2 running); NULL: YKit's ("3 waiting") */
     void (*count)(char *out, size_t cap, int kind, int n);
     /* a shortcut's text by the application's key id (kit_menu_item.keys: "⌘K"); NULL: none */
     const char *(*keys)(int id);

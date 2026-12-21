@@ -39,7 +39,7 @@ typedef struct {
 typedef struct {
     cui_font face;
     float size;
-    const char *starting;                 /* said while it started and nothing came yet */
+    const char *starting;                 /* said while it started and nothing came yet; NULL: YKit's ("Starting…") */
     bool focus_unfocused_window;          /* focused even while the window is not (a hidden test window) */
     const char *copy, *paste, *translate, *select_all;   /* translate NULL: no such item */
     int copy_keys, paste_keys, translate_keys, select_all_keys;

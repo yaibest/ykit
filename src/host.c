@@ -2,6 +2,7 @@
  * (Winc's, by the fonts' optical centers the application measures), a painted part and its hover, a snprintf that
  * cuts at a character. */
 #include "kit_internal.h"
+#include "i18n/kit_tr_ids.h"   /* (YKit's own words: ykit/i18n.h) */
 
 #include <math.h>
 #include <stdio.h>
@@ -17,10 +18,16 @@ bool kit__has_brand(const char *name) { return name && H.has_brand && H.has_bran
 bool kit__brand(cui_ctx *ui, const char *name, float x, float y, float size, cui_color c) {
     return name && H.brand && H.brand(ui, name, x, y, size, c);
 }
-const char *kit__reset(void) { const char *w = H.reset ? H.reset() : NULL; return w ? w : "Reset"; }
+/* the program's words when it gave them, else YKit's own (src/i18n/locales/<language>/kit.ftl) */
+const char *kit__reset(void) { const char *w = H.reset ? H.reset() : NULL; return w ? w : kit_tr(&kit_tr_kit, KIT_TR_reset); }
 void kit__count(char *out, size_t cap, int kind, int n) {
-    if (H.count) H.count(out, cap, kind, n);
-    else kit__snprintf(out, cap, "%d", n);
+    if (H.count) { H.count(out, cap, kind, n); return; }
+    int id = kind == 0 ? KIT_TR_count_waiting : kind == 1 ? KIT_TR_count_review : KIT_TR_count_running;
+    kit_tr_fmt(out, cap, &kit_tr_kit, id, 1, (kit_targ[]){ KIT_TN("n", n) });
+}
+void kit__elapsed(char *out, size_t cap, long m, long s) {
+    if (H.elapsed) H.elapsed(out, cap, m, s);
+    else kit_tr_fmt(out, cap, &kit_tr_kit, KIT_TR_elapsed, 2, (kit_targ[]){ KIT_TN("m", m), KIT_TN("s", s) });
 }
 const char *kit__keys(int id) { return H.keys && id ? H.keys(id) : NULL; }
 const char *kit__tip(const char *text, int keys) { return H.tip ? H.tip(text, keys) : text; }

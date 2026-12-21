@@ -75,6 +75,8 @@ int kit_theme_count(void);
 const kit_theme_tokens *kit_theme_at(int i);
 const kit_theme_tokens *kit_theme_find(const char *id);   /* NULL when unknown */
 const kit_theme_tokens *kit_theme_default(bool dark);
+/* a theme's name to show: the built-in ones' in the language in use (ykit/i18n.h), the others' own name, else id */
+const char *kit_theme_label(const kit_theme_tokens *t);
 bool kit_theme_add(const kit_theme_tokens *t);            /* replaces one with the same id; false when full */
 void kit_theme_clear_added(void);                        /* S6: the added ones forgotten, the built-in ones kept */
 /* More built-in themes after Night and Day, the application's (ycode's: common IDEs' colors): set once at the start */

@@ -38,5 +38,9 @@ source at the top:
     src/editor/find.c                           crates/winc-app/src/view/overlays.rs (draw_search_bar),
                                                 layout/overlays.rs (SearchParts), app/workspace/picker.rs (sizes)
 
+    src/i18n.c, include/ykit/i18n.h,            crates/winc-i18n (lib.rs, locale.rs: the message format, plural
+    tools/gen-i18n.py                           rules, falling back to English), by way of ycode's
+                                                src/ui/lang/tr.c and tools/gen-i18n.py (2026-12-21)
+
 The kit was written for ycode (https://github.com/yaibest/ycode) and taken out of
 it on 2026-12-19 (the editor, src/editor/, on 2026-12-20), its history kept there.

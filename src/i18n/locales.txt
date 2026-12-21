@@ -1,0 +1,8 @@
+# The languages YKit knows, in their order (en-US first: the source). Every catalog (YKit's own, a program's) is
+# generated against this list by tools/gen-i18n.py; a program's locales/ may have fewer of them (the others show its
+# English), never one that is not here. Adding a language: a line here, a folder src/i18n/locales/<tag>/ with kit.ftl,
+# then tools/gen-i18n.py (and the programs' generators).
+#
+#   tag     plural rules (i18n.c: kit_tr_plural)   direction   its own name
+en-US       one-other                              ltr         English
+zh-CN       other                                  ltr         简体中文

@@ -3,6 +3,7 @@
  * kit_term_host and kit_term_look. */
 #include "kit_internal.h"
 #include "ykit/term.h"
+#include "i18n/kit_tr_ids.h"   /* (YKit's words: the starting line) */
 #include "base/util.h"   /* (ybase: yb_clean_line, yb_utf8_cut, yb_strndup) */
 #include "media/image.h" /* (ybase: Kitty images' PNG, untrusted) */
 #include <ghostty/vt.h>
@@ -865,7 +866,7 @@ static void paint_term(cui_ctx *ui, cui_rect r, void *user) {
     }
     if (p->waiting > 0) {   /* started, nothing written yet */
         const kit_palette *pal = kit_pal();
-        const char *what = p->starting ? p->starting : "";
+        const char *what = p->starting ? p->starting : kit_tr(&kit_tr_kit, KIT_TR_term_starting);
         cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ ox, oy + 2 }, kit_c(kit_alpha(pal->text_dim, pal->text_dim.a * p->waiting)), what, -1);
     }
     cui_pop_clip(ui);

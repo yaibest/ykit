@@ -388,8 +388,7 @@ void kit_count_text(char *out, size_t cap, long long n) {
 
 /* "45s", "3m 10s" (status_elapsed) */
 void kit_duration_text(char *out, size_t cap, int secs) {
-    if (secs >= 60 && kit_host_get()->elapsed) kit_host_get()->elapsed(out, cap, secs / 60, secs % 60);
-    else if (secs >= 60) kit__snprintf(out, cap, "%dm %ds", secs / 60, secs % 60);
+    if (secs >= 60) kit__elapsed(out, cap, secs / 60, secs % 60);
     else kit__snprintf(out, cap, "%ds", secs < 0 ? 0 : secs);
 }
 

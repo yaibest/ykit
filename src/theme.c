@@ -6,6 +6,7 @@
  * crates/winc-app/src/theme/winc.rs (the two default themes), Apache-2.0.
  * Modified: C structs, a registry and a JSON theme format of our own. */
 #include "ykit/theme.h"
+#include "i18n/kit_tr_ids.h"   /* (the built-in themes' names: kit_theme_label) */
 #include <string.h>
 
 /* ---- colors ---- */
@@ -217,6 +218,13 @@ const kit_theme_tokens *kit_theme_find(const char *id) {
 }
 
 const kit_theme_tokens *kit_theme_default(bool dark) { yc__init(); return &yc__builtin[dark ? 0 : 1]; }
+
+const char *kit_theme_label(const kit_theme_tokens *t) {
+    if (!t) return "";
+    if (!strcmp(t->id, "night")) return kit_tr(&kit_tr_kit, KIT_TR_theme_night);
+    if (!strcmp(t->id, "day")) return kit_tr(&kit_tr_kit, KIT_TR_theme_day);
+    return t->name[0] ? t->name : t->id;
+}
 
 bool kit_theme_add(const kit_theme_tokens *t) {
     yc__init();

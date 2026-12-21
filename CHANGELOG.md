@@ -2,6 +2,23 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.13.0 (2026-12-21)
+
+- `ykit/i18n.h`: the interface's text in the language chosen, a subset of Fluent, from ycode's (`src/ui/lang/tr.c`).
+  Catalogs (`kit_tr_catalog`): YKit's own, and each program's, made by `tools/gen-i18n.py` (now YKit's, with
+  arguments); one list of languages for all (`src/i18n/locales.txt`, `KIT_LOCALE_*` in the generated
+  `ykit/i18n_locales.h`) and one language in use (`kit_tr_set_locale`, `kit_tr_match`, `kit_tr_epoch`, `kit_tr_rtl`).
+  `kit_tr_cui_strings`: CUI's own words (calendars, a diff's folded rows, the file browser) in that language;
+  `kit_tr_month_short`.
+- YKit's own words (`src/i18n/locales/<language>/kit.ftl`, en-US and zh-CN): what `kit_host`'s `reset`, `elapsed` and
+  `count` left NULL now says, in the language in use, instead of English or a bare number (a section's count reads
+  "3 waiting"); `kit_term_look.starting` NULL says "Starting…". A program that gives them sees no change.
+- `kit_theme_label`: the built-in themes' names in the language in use (Night, Day), the others' own.
+- Pseudo languages for testing (`YKIT_PSEUDO_LOCALES`, on when YKit is built on its own): en-XA (accented, 40 %
+  longer, bracketed) and ar-XB (right to left), made from en-US by the generator.
+- YKit builds on its own (the CUI beside it, `YKIT_CUI_DIR`) with its tests (`YKIT_BUILD_TESTS`): `tests/test_i18n.c`
+  and `tests/test_gen_i18n.py` under `ctest`.
+
 ## 0.12.0 (2026-12-21)
 
 - `kit_term_host.reply`: the emulator's replies to its program's queries (cursor position, device attributes, colors)

@@ -17,6 +17,10 @@ looks and moves the same in both.
 - `ykit/metrics.h`: the sizes (rows, buttons, text), Winc's.
 - `ykit/tray.h`: a tray icon and its menu (macOS's menu bar, Windows' notification area; none on Linux yet),
   beside a CUI window (its loop delivers the clicks) or alone (`kit_tray_run`). Moved here from ycode's `os/tray`.
+- `ykit/i18n.h`: the interface's text in the language chosen (Fluent, a subset): YKit's own words and CUI's in every
+  language it has (`src/i18n/locales/`), and each program's catalog generated the same way (`tools/gen-i18n.py`); one
+  list of languages (`src/i18n/locales.txt`) and one language in use for all. Pseudo languages (en-XA longer, ar-XB
+  right to left) for testing.
 - `ykit/tree.h`, `ykit/tabs.h`, `ykit/dockbar.h`: a tree's row, a strip's tab, the bottom Dock's handle and slots.
 - `ykit/toolrow.h`: an agent's tool call as a conversation's row; `ykit/msgcard.h`: a message from another agent as a card;
   `ykit/askcard.h`: what an agent waits on the person for (a permission, questions) as a card; `ykit/composer.h`: the
@@ -42,6 +46,27 @@ target_link_libraries(app PRIVATE ykit)
 
 kit_set_host(&(kit_host){ .reset = my_reset_word, .keys = my_shortcut_text });   /* all optional */
 kit_look_install(ui);   /* once, before the first frame */
+```
+
+A program's words: its `.ftl` files in `<dir>/<language>/`, generated into a catalog of its own, and set the language
+once (`kit_tr_set_locale(kit_tr_match("zh-Hans-CN"))`); CUI's words follow with `kit_tr_cui_strings(ui)` each frame.
+
+```sh
+third_party/ykit/tools/gen-i18n.py --src lang/locales --ids lang/tr_ids.h --table lang/tr_table.c --name app --prefix TR_ \
+    --also third_party/ykit/src/i18n/locales      # (--check in the tests: the tables are what the .ftl files make)
+```
+
+```c
+#include "lang/tr_ids.h"   /* the enum TR_*, extern kit_tr_app */
+cui_label(ui, kit_tr(&kit_tr_app, TR_settings_title));
+kit_tr_fmt(buf, sizeof buf, &kit_tr_app, TR_files_count, 1, (kit_targ[]){ KIT_TN("n", 3) });
+```
+
+Built on its own (beside a CUI checkout, `YKIT_CUI_DIR`, default `../cui`), with its tests and the pseudo languages:
+
+```sh
+cmake -S . -B build && cmake --build build && ctest --test-dir build
+tools/gen-i18n.py          # after changing src/i18n/locales/ (generated: src/i18n/kit_tr_*, include/ykit/i18n_locales.h)
 ```
 
 Names keep the prefixes they had in ycode (`kit_`, `ui_`, `yc_`). Rules for changing it are ycode's (its `CLAUDE.md`:
