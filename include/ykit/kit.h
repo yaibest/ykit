@@ -395,6 +395,7 @@ typedef struct kit_file_browser_opts {
     bool folders_only;           /* folders, no Size column (choosing a folder) */
     const char *filter;          /* the files shown: "*.png;*.jpg" (folders always); NULL all */
     int max_entries;             /* 0: CUI's */
+    unsigned version;            /* the folder's as the lister has it: changed, it is asked again, the entry selected kept */
     bool dates;                  /* the Date modified column (a lister that gives them) */
     const cui_file_place *places;   /* the sidebar's (another machine's: not this one's); NULL none */
     int place_count;

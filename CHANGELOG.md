@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.19.0 (2026-12-23)
+
+Needs CUI with `cui_file_browser_opts.version` (yaibest, 2026-12-23).
+
+- `kit_file_browser_opts.version`: the folder is listed again when it changes, for a lister that learns by itself that
+  the folder changed (another machine's). The rows stay until the answer comes, and the entry selected is kept.
+
 ## 0.18.0 (2026-12-23)
 
 Needs CUI with the caret that stands still in a window without the focus (yaibest, 2026-12-23).
