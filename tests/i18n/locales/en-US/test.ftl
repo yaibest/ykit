@@ -1,6 +1,8 @@
 # test_i18n.c's catalog (kit_tr_test): generated with
 #   tools/gen-i18n.py --src tests/i18n/locales --ids tests/i18n/test_tr_ids.h --table tests/i18n/test_tr_table.c \
-#       --name test --prefix T_ --drop t- --also src/i18n/locales
+#       --name test --prefix T_ --drop t- --also src/i18n/locales --pseudo
+# and its pack for YKit (tests/i18n/pack):
+#   tools/gen-i18n.py --for src/i18n/locales --src tests/i18n/pack --table tests/i18n/test_pack.c --name test
 t-plain = Hello
 t-var = Hello, { $name }
 t-two = { $a } and { $b }

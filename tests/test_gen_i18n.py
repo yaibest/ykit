@@ -41,12 +41,19 @@ expect("an id in two files", {EN: "a = A\n", "en-US/b.ftl": "a = B\n"}, False, "
 expect("a message English lacks", {EN: "a = A\n", "zh-CN/a.ftl": "b = B\n"}, False, "not in en-US")
 expect("a variable English lacks", {EN: "a = A\n", "zh-CN/a.ftl": "a = { $x }\n"}, False, "does not")
 expect("a select with no default", {EN: "a = { $n ->\n    [one] one\n    [other] many\n}\n"}, False, "default")
-expect("an unknown language", {EN: "a = A\n", "fr-FR/a.ftl": "a = A\n"}, False, "not a language")
+expect("a language with rules it has no group for", {EN: "a = A\n", "fr-FR/a.ftl": "a = A\n"}, False, "add it to LANGS")
+expect("a pseudo language as a folder", {EN: "a = A\n", "en-XA/a.ftl": "a = A\n"}, False, "add it to LANGS")
+expect("the program's own languages", {EN: "a = A\n", "ja-JP/a.ftl": "a = J\n", "de-DE/a.ftl": "a = D\n"}, True)
 expect("no English", {"zh-CN/a.ftl": "a = A\n"}, False, "no en-US")
 expect("a stray }", {EN: "a = A }\n"}, False, "no {")
 expect("an unreadable line", {EN: "a = A\nnot a message\n"}, False, "cannot read")
 expect("an id in another catalog (--also)", {EN: "a = A\n", "../other/en-US/o.ftl": "a = O\n"}, False, "both have",
        ("--also", "$D/other"))
+OWN = os.path.join(KIT, "src", "i18n", "locales")
+expect("a pack", {"ja-JP/kit.ftl": "kit-reset = R\n"}, True, extra=("--for", OWN))
+expect("a pack with a message YKit lacks", {"ja-JP/kit.ftl": "kit-nothing = R\n"}, False, "is not in", ("--for", OWN))
+expect("a pack with a variable YKit's lacks", {"ja-JP/kit.ftl": "kit-reset = { $x }\n"}, False, "does not", ("--for", OWN))
+expect("an empty pack", {}, False, "no such folder", ("--for", OWN))
 with tempfile.TemporaryDirectory() as d:   # --check: fresh, then stale
     catalog(d, {EN: "a = A\n"})
     first = run(d).returncode == 0 and run(d, "--check").returncode == 0
@@ -58,10 +65,12 @@ with tempfile.TemporaryDirectory() as d:   # --check: fresh, then stale
 # YKit's own and the tests' catalogs are what their .ftl files make
 for args in ([], ["--src", os.path.join(KIT, "tests", "i18n", "locales"), "--ids", os.path.join(KIT, "tests", "i18n", "test_tr_ids.h"),
               "--table", os.path.join(KIT, "tests", "i18n", "test_tr_table.c"), "--name", "test", "--prefix", "T_", "--drop", "t-",
-              "--also", os.path.join(KIT, "src", "i18n", "locales")]):
+              "--also", os.path.join(KIT, "src", "i18n", "locales"), "--pseudo"],
+             ["--for", os.path.join(KIT, "src", "i18n", "locales"), "--src", os.path.join(KIT, "tests", "i18n", "pack"),
+              "--table", os.path.join(KIT, "tests", "i18n", "test_pack.c"), "--name", "test"]):
     r = subprocess.run([sys.executable, "-I", GEN, "--check", *args], capture_output=True, text=True, cwd=KIT)
     good = r.returncode == 0
-    print(("ok    " if good else "FAIL  ") + ("the tests' catalog" if args else "YKit's catalog") + " is current" + ("" if good else ": " + r.stderr.strip()))
+    print(("ok    " if good else "FAIL  ") + (("the tests' pack" if "--for" in args else "the tests' catalog") if args else "YKit's catalog") + " is current" + ("" if good else ": " + r.stderr.strip()))
     fails += not good
 print("ok" if not fails else f"FAIL: {fails}")
 sys.exit(1 if fails else 0)

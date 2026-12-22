@@ -2,6 +2,27 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.14.0 (2026-12-22)
+
+The languages are the program's (0.13.0 had one list for all, YKit's): which there are and which is in use.
+
+- Each catalog has the languages it has (`kit_tr_catalog.langs`: tag, plural rules, direction, table), its folders
+  under its `locales/`. Gone: `ykit/i18n_locales.h`, `KIT_LOCALE_*`, `KIT_TR_LOCALES`, `src/i18n/locales.txt`,
+  `kit_tr_locales`, `kit_tr_locale_at`, `kit_tr_tag`, `kit_tr_native_name` (a language's name is the program's words).
+- `kit_tr_set_locale(const char *tag)` (was an index): the tag as a system gives it is fine (`zh_CN.UTF-8`);
+  `kit_tr_locale` gives it back tidied. Each catalog takes the same tag, else the same language (zh-TW: zh-CN), else
+  en-US; a message missing there comes from the next table down, with that table's plural rules (English's text,
+  English's plurals). `kit_tr_lang_of(catalog)`: the tag its text comes in now.
+- `kit_tr_rtl(catalog)` (was of the language): whether the table that catalog uses is right to left.
+- `kit_tr_match(tag, tags, n)`: a system's tag against the program's languages.
+- `kit_tr_plural_category(kit_plural, n)` (was by language).
+- `kit_tr_add_pack`: a program's text for another catalog (YKit's words in a language YKit has not, or its own
+  wording), ahead of that catalog's own table; by the messages' names, so a pack outlives a change of the catalog.
+  `tools/gen-i18n.py --for <catalog's src>` makes one. At most `KIT_TR_PACKS_MAX` (8) per catalog.
+- `tools/gen-i18n.py`: a language's plural rules and direction come from its table `LANGS` (by the first part);
+  `--pseudo` / `--pseudo-if MACRO` per catalog. `KIT_TR_PSEUDO` is YKit's own now (PRIVATE): a program's catalog and
+  YKit's need not agree.
+
 ## 0.13.0 (2026-12-21)
 
 - `ykit/i18n.h`: the interface's text in the language chosen, a subset of Fluent, from ycode's (`src/ui/lang/tr.c`).

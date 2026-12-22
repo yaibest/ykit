@@ -1,5 +1,6 @@
 /* The interface's text (ykit/i18n.h): looking a message up in the language in use and filling in its variables.
- * Taken from ycode (src/ui/lang/tr.c, 2026-12-21), made to hold several catalogs and YKit's list of languages. The
+ * Taken from ycode (src/ui/lang/tr.c, 2026-12-21), made to hold several catalogs, each with the languages it has, the
+ * program saying which is in use by its tag. The
  * patterns come from tools/gen-i18n.py: text as it is, and between control bytes \x01name\x02 (a variable),
  * \x03name\x02 (a select on a variable), \x04key\x02 ... \x05 (one of its variants, the default's key starred), \x06
  * (the select's end). Plural rules after Winc's locales (crates/winc-i18n, Apache-2.0): English has one and other,
@@ -19,54 +20,87 @@
 #define TR_PLATFORM "linux"
 #endif
 
-static int current;       /* KIT_LOCALE_* */
-static unsigned epoch;
-
-void kit_tr_set_locale(int locale) {
-    if (locale < 0 || locale >= KIT_TR_LOCALES || locale == current) return;
-    current = locale;
-    epoch++;
-}
-
-int kit_tr_locale(void) { return current; }
-unsigned kit_tr_epoch(void) { return epoch; }
-int kit_tr_locales(void) { return KIT_TR_LOCALES; }
-const kit_tr_locale_info *kit_tr_locale_at(int locale) { return locale >= 0 && locale < KIT_TR_LOCALES ? &kit_tr_locale_table[locale] : NULL; }
-const char *kit_tr_tag(int locale) { const kit_tr_locale_info *l = kit_tr_locale_at(locale); return l ? l->tag : ""; }
-const char *kit_tr_native_name(int locale) { const kit_tr_locale_info *l = kit_tr_locale_at(locale); return l ? l->native : ""; }
-bool kit_tr_rtl(void) { return kit_tr_locale_table[current].rtl; }
+static char current[KIT_TR_TAG_CAP] = "en-US";   /* the program's language (kit_tr_set_locale), tidied */
+static unsigned epoch;                            /* a catalog's state.epoch is epoch + 1 when its chain is current */
 
 static char lower(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
 
-/* By the first subtag: zh-Hans-CN and zh-TW are Chinese (the nearest there is), en-GB English. macOS may add _ or @
- * (zh_CN, en_US@rg=cnzzzz). A pseudo language matches only by its whole tag (en-XA, ar-XB). */
-int kit_tr_match(const char *tag) {
-    if (!tag) return -1;
-    for (int i = KIT_LOCALES_REAL; i < KIT_TR_LOCALES; i++) {
-        const char *t = kit_tr_locale_table[i].tag, *s = tag;
-        while (*t && *s && lower(*t) == lower(*s == '_' ? '-' : *s)) { t++; s++; }
-        if (!*t && !*s) return i;
-    }
-    char lang[8];
+/* a system's tag as a tag: up to . or @ ("zh_CN.UTF-8", "en_US@rg=cnzzzz"), _ read as -, ASCII only, cut to fit */
+static void tidy(const char *in, char *out, size_t cap) {
     size_t n = 0;
-    while (tag[n] && tag[n] != '-' && tag[n] != '_' && tag[n] != '@' && tag[n] != '.' && n < sizeof lang - 1) { lang[n] = lower(tag[n]); n++; }
-    lang[n] = 0;
-    if (!n) return -1;
-    for (int i = 0; i < KIT_LOCALES_REAL; i++) {
-        const char *t = kit_tr_locale_table[i].tag;
-        size_t k = 0;
-        while (t[k] && t[k] != '-' && lower(t[k]) == lang[k]) k++;
-        if (k == n && (!t[k] || t[k] == '-')) return i;
+    for (; in && in[n] && in[n] != '.' && in[n] != '@' && n + 1 < cap; n++) {
+        unsigned char ch = (unsigned char)in[n];
+        if (ch >= 0x80 || ch <= ' ') break;
+        out[n] = ch == '_' ? '-' : (char)ch;
     }
+    out[n] = 0;
+}
+
+static bool same_tag(const char *a, const char *b) {
+    while (*a && *b && lower(*a) == lower(*b)) { a++; b++; }
+    return !*a && !*b;
+}
+
+/* the same language: the first part ("zh" of zh-TW and zh-CN) */
+static bool same_language(const char *a, const char *b) {
+    if (!*a || *a == '-' || !*b || *b == '-') return false;
+    while (*a && *a != '-' && *b && *b != '-' && lower(*a) == lower(*b)) { a++; b++; }
+    return (!*a || *a == '-') && (!*b || *b == '-');
+}
+
+void kit_tr_set_locale(const char *tag) {
+    char t[KIT_TR_TAG_CAP];
+    tidy(tag, t, sizeof t);
+    if (!t[0] || same_tag(t, current)) return;
+    memcpy(current, t, sizeof t);
+    epoch++;
+}
+
+const char *kit_tr_locale(void) { return current; }
+unsigned kit_tr_epoch(void) { return epoch; }
+
+int kit_tr_match(const char *tag, const char *const *tags, int n) {
+    char t[KIT_TR_TAG_CAP];
+    tidy(tag, t, sizeof t);
+    if (!t[0] || !tags) return -1;
+    for (int i = 0; i < n; i++) if (tags[i] && same_tag(t, tags[i])) return i;
+    for (int i = 0; i < n; i++) if (tags[i] && same_language(t, tags[i])) return i;
     return -1;
 }
 
-const char *kit_tr_plural_category(int locale, long long n) {
-    const kit_tr_locale_info *l = kit_tr_locale_at(locale);
-    switch (l ? l->plural : KIT_PLURAL_OTHER) {
+const char *kit_tr_plural_category(kit_plural rules, long long n) {
+    switch (rules) {
     case KIT_PLURAL_ONE_OTHER: return n == 1 ? "one" : "other";
     case KIT_PLURAL_OTHER: default: return "other";
     }
+}
+
+/* the tables c's text comes from now: the same tag (a pack before c's own), else the same language, then en-US */
+static void resolve(const kit_tr_catalog *c) {
+    kit_tr_state *st = c->state;
+    if (st->epoch == epoch + 1) return;
+    st->nchain = 0;
+    for (int level = 0; level < 2 && !st->nchain; level++) {
+        bool (*match)(const char *, const char *) = level == 0 ? same_tag : same_language;
+        for (int i = st->npacks - 1; i >= 0; i--)   /* (the latest pack first) */
+            if (match(current, st->packs[i].tag)) { st->chain[st->nchain++] = &st->packs[i]; break; }
+        for (int i = 0; i < c->nlangs; i++)
+            if (match(current, c->langs[i].tag)) { st->chain[st->nchain++] = &c->langs[i]; break; }
+    }
+    if (st->nchain < 3 && (!st->nchain || st->chain[st->nchain - 1] != &c->langs[0])) st->chain[st->nchain++] = &c->langs[0];
+    st->epoch = epoch + 1;
+}
+
+const char *kit_tr_lang_of(const kit_tr_catalog *c) {
+    if (!c || !c->nlangs) return "";
+    resolve(c);
+    return c->state->chain[0]->tag;
+}
+
+bool kit_tr_rtl(const kit_tr_catalog *c) {
+    if (!c || !c->nlangs) return false;
+    resolve(c);
+    return c->state->chain[0]->rtl;
 }
 
 int kit_tr_find(const kit_tr_catalog *c, const char *name) {
@@ -80,16 +114,50 @@ int kit_tr_find(const kit_tr_catalog *c, const char *name) {
     return -1;
 }
 
-static const char *pattern(const kit_tr_catalog *c, int locale, int id) {
-    const char *const *t = c->tables[locale];
-    const char *p = t ? t[id] : NULL;
-    if (!p) p = c->tables[KIT_LOCALE_EN_US] ? c->tables[KIT_LOCALE_EN_US][id] : NULL;
-    return p ? p : c->names[id];
+static void cache_clear(const kit_tr_catalog *c) {
+    kit_tr_state *st = c->state;
+    for (int i = 0; i < KIT_TR_CACHE_LANGS; i++) {
+        if (st->cache[i]) {
+            for (int k = 0; k < c->count; k++) free(st->cache[i][k]);
+            free(st->cache[i]);
+        }
+        st->cache[i] = NULL;
+        st->cached[i] = NULL;
+    }
+}
+
+bool kit_tr_add_pack(const kit_tr_catalog *c, const kit_tr_pack *p) {
+    if (!c || !p || !p->catalog || strcmp(p->catalog, c->name) || !p->tag || c->state->npacks >= KIT_TR_PACKS_MAX) return false;
+    const char **table = calloc((size_t)(c->count > 0 ? c->count : 1), sizeof *table);
+    if (!table) abort();   /* (a small allocation: failing is fatal) */
+    int known = 0;
+    for (int i = 0; i < p->n; i++) {
+        int id = kit_tr_find(c, p->names[i]);
+        if (id >= 0 && p->patterns[i]) { table[id] = p->patterns[i]; known++; }
+    }
+    if (!known) { free(table); return false; }
+    kit_tr_state *st = c->state;
+    st->packs[st->npacks++] = (kit_tr_lang){ p->tag, p->plural, p->rtl, table };
+    cache_clear(c);   /* (the chains change: what was kept may come from another table now) */
+    epoch++;
+    return true;
+}
+
+/* the pattern of id and the rules of the table it comes from */
+static const char *pattern(const kit_tr_catalog *c, int id, kit_plural *rules) {
+    resolve(c);
+    const kit_tr_state *st = c->state;
+    for (int i = 0; i < st->nchain; i++) {
+        const char *p = st->chain[i]->table ? st->chain[i]->table[id] : NULL;
+        if (p) { *rules = st->chain[i]->plural; return p; }
+    }
+    *rules = c->langs[0].plural;
+    return c->names[id];
 }
 
 /* ---- formatting ---- */
 
-typedef struct { char *out; size_t cap, n; const kit_targ *args; int nargs; int locale; bool cut; } fmt;   /* cut: full, nothing more goes in */
+typedef struct { char *out; size_t cap, n; const kit_targ *args; int nargs; kit_plural rules; bool cut; } fmt;   /* cut: full, nothing more goes in */
 
 static void put(fmt *f, const char *s, size_t len) {
     if (f->cap == 0 || f->cut) return;
@@ -136,7 +204,7 @@ static const char *select_at(fmt *f, const char *p) {
     const char *val = "", *cat = NULL;
     if (is_platform(name, nlen)) val = TR_PLATFORM;
     else if (a && a->s) val = a->s;
-    else if (a) { kit__snprintf(value, sizeof value, "%lld", a->n); val = value; cat = kit_tr_plural_category(f->locale, a->n); }
+    else if (a) { kit__snprintf(value, sizeof value, "%lld", a->n); val = value; cat = kit_tr_plural_category(f->rules, a->n); }
     /* first pass: which variant (an exact key, then the plural category, then the default) */
     const char *chosen = NULL, *by_cat = NULL, *dflt = NULL;
     const char *q = p;
@@ -185,8 +253,9 @@ static const char *run(fmt *f, const char *p, char stop) {
 const char *kit_tr_fmt(char *out, size_t cap, const kit_tr_catalog *c, int id, int nargs, const kit_targ *args) {
     if (cap) out[0] = 0;
     if (!c || id < 0 || id >= c->count) return out;
-    fmt f = { out, cap, 0, args, nargs > 0 ? nargs : 0, current, false };
-    run(&f, pattern(c, current, id), 0);
+    fmt f = { out, cap, 0, args, nargs > 0 ? nargs : 0, KIT_PLURAL_OTHER, false };
+    const char *p = pattern(c, id, &f.rules);
+    run(&f, p, 0);
     return out;
 }
 
@@ -197,23 +266,36 @@ const char *kit_tr_rot(const kit_tr_catalog *c, int id, int nargs, const kit_tar
     return kit_tr_fmt(b, sizeof bufs[0], c, id, nargs, args);
 }
 
-/* A message with only $platform in it, formatted once per language: the catalog's messages and the languages are
- * fixed, so this stays bounded (at most count strings per language, each under KIT_TR_CACHE_CAP). */
+/* A message with only $platform in it, formatted once per table it comes from: a catalog's messages and its tables
+ * are bounded (count strings for each of at most KIT_TR_CACHE_LANGS tables, each under KIT_TR_CACHE_CAP). */
 const char *kit_tr(const kit_tr_catalog *c, int id) {
     if (!c || id < 0 || id >= c->count) return "";
-    if (c->kinds[id] == 0) return pattern(c, current, id);
+    kit_plural rules;
+    if (c->kinds[id] == 0) return pattern(c, id, &rules);
     assert(c->kinds[id] == 1 && "a message with variables: use kit_tr_fmt or kit_tr_rot");
     if (c->kinds[id] != 1) return kit_tr_rot(c, id, 0, NULL);
-    char **slot = &c->cache[(size_t)current * (size_t)c->count + (size_t)id];
-    if (!*slot) {
+    resolve(c);
+    kit_tr_state *st = c->state;
+    const kit_tr_lang *key = st->chain[0];
+    int slot = -1;
+    for (int i = 0; i < KIT_TR_CACHE_LANGS && slot < 0; i++)
+        if (st->cached[i] == key || !st->cached[i]) slot = i;
+    if (slot < 0) return kit_tr_rot(c, id, 0, NULL);   /* (more tables than kept: formatted each time) */
+    if (!st->cached[slot]) {
+        st->cache[slot] = calloc((size_t)c->count, sizeof *st->cache[slot]);
+        if (!st->cache[slot]) abort();
+        st->cached[slot] = key;
+    }
+    char **text = &st->cache[slot][id];
+    if (!*text) {
         char buf[KIT_TR_CACHE_CAP];
         kit_tr_fmt(buf, sizeof buf, c, id, 0, NULL);
         size_t n = strlen(buf) + 1;
-        *slot = malloc(n);
-        if (!*slot) abort();   /* (a small allocation: failing is fatal, as everywhere) */
-        memcpy(*slot, buf, n);
+        *text = malloc(n);
+        if (!*text) abort();   /* (a small allocation: failing is fatal, as everywhere) */
+        memcpy(*text, buf, n);
     }
-    return *slot;
+    return *text;
 }
 
 /* ---- CUI's words ---- */
@@ -229,8 +311,8 @@ const char *kit_tr_month_short(int m) {
 
 void kit_tr_cui_strings(cui_ctx *ui) {
     static cui_strings t;
-    static int built = -1;   /* the language t is in (a message's text is static for a language: the pointers stay good) */
-    if (built != current) {
+    static unsigned built;   /* epoch + 1 of t (a message's text stays while the language and the packs do: the pointers stay good) */
+    if (built != epoch + 1) {
         static const int M[12] = { KIT_TR_month_1, KIT_TR_month_2, KIT_TR_month_3, KIT_TR_month_4, KIT_TR_month_5, KIT_TR_month_6,
                                    KIT_TR_month_7, KIT_TR_month_8, KIT_TR_month_9, KIT_TR_month_10, KIT_TR_month_11, KIT_TR_month_12 };
         static const int W[7] = { KIT_TR_weekday_1, KIT_TR_weekday_2, KIT_TR_weekday_3, KIT_TR_weekday_4, KIT_TR_weekday_5,
@@ -264,7 +346,7 @@ void kit_tr_cui_strings(cui_ctx *ui) {
         t.files_unreadable = K(files_unreadable);
         t.files_no_match = K(files_no_match);
         t.files_empty = K(files_empty);
-        built = current;
+        built = epoch + 1;
     }
     cui_set_strings(ui, &t);
 }

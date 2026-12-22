@@ -17,10 +17,10 @@ looks and moves the same in both.
 - `ykit/metrics.h`: the sizes (rows, buttons, text), Winc's.
 - `ykit/tray.h`: a tray icon and its menu (macOS's menu bar, Windows' notification area; none on Linux yet),
   beside a CUI window (its loop delivers the clicks) or alone (`kit_tray_run`). Moved here from ycode's `os/tray`.
-- `ykit/i18n.h`: the interface's text in the language chosen (Fluent, a subset): YKit's own words and CUI's in every
-  language it has (`src/i18n/locales/`), and each program's catalog generated the same way (`tools/gen-i18n.py`); one
-  list of languages (`src/i18n/locales.txt`) and one language in use for all. Pseudo languages (en-XA longer, ar-XB
-  right to left) for testing.
+- `ykit/i18n.h`: the interface's text in the language chosen (Fluent, a subset). The languages are the program's: its
+  catalog has the ones it has, it says which is in use (`kit_tr_set_locale("zh-CN")`). YKit's own words and CUI's come
+  in the languages YKit has (`src/i18n/locales/`), English for the others, unless the program gives a pack of them
+  (`kit_tr_add_pack`). Pseudo languages (en-XA longer, ar-XB right to left) for testing.
 - `ykit/tree.h`, `ykit/tabs.h`, `ykit/dockbar.h`: a tree's row, a strip's tab, the bottom Dock's handle and slots.
 - `ykit/toolrow.h`: an agent's tool call as a conversation's row; `ykit/msgcard.h`: a message from another agent as a card;
   `ykit/askcard.h`: what an agent waits on the person for (a permission, questions) as a card; `ykit/composer.h`: the
@@ -48,12 +48,21 @@ kit_set_host(&(kit_host){ .reset = my_reset_word, .keys = my_shortcut_text });  
 kit_look_install(ui);   /* once, before the first frame */
 ```
 
-A program's words: its `.ftl` files in `<dir>/<language>/`, generated into a catalog of its own, and set the language
-once (`kit_tr_set_locale(kit_tr_match("zh-Hans-CN"))`); CUI's words follow with `kit_tr_cui_strings(ui)` each frame.
+A program's words: its `.ftl` files in `<dir>/<language>/` (the languages it has), generated into a catalog of its
+own. It sets the language (`kit_tr_set_locale` with the system's tag or the one chosen in its settings); CUI's words
+follow with `kit_tr_cui_strings(ui)` each frame. YKit's words in a language YKit has not: the program's pack.
 
 ```sh
-third_party/ykit/tools/gen-i18n.py --src lang/locales --ids lang/tr_ids.h --table lang/tr_table.c --name app --prefix TR_ \
-    --also third_party/ykit/src/i18n/locales      # (--check in the tests: the tables are what the .ftl files make)
+Y=third_party/ykit
+$Y/tools/gen-i18n.py --src lang/locales --ids lang/tr_ids.h --table lang/tr_table.c --name app --prefix TR_ \
+    --also $Y/src/i18n/locales      # (--check in the tests: the tables are what the .ftl files make)
+$Y/tools/gen-i18n.py --for $Y/src/i18n/locales --src lang/kit --table lang/kit_pack.c --name app   # lang/kit/ja-JP/kit.ftl
+```
+
+```c
+extern const kit_tr_pack kit_tr_pack_app[];  extern const int kit_tr_pack_app_count;
+for (int i = 0; i < kit_tr_pack_app_count; i++) kit_tr_add_pack(&kit_tr_kit, &kit_tr_pack_app[i]);   /* once */
+kit_tr_set_locale("ja-JP");
 ```
 
 ```c
@@ -66,7 +75,7 @@ Built on its own (beside a CUI checkout, `YKIT_CUI_DIR`, default `../cui`), with
 
 ```sh
 cmake -S . -B build && cmake --build build && ctest --test-dir build
-tools/gen-i18n.py          # after changing src/i18n/locales/ (generated: src/i18n/kit_tr_*, include/ykit/i18n_locales.h)
+tools/gen-i18n.py          # after changing src/i18n/locales/ (generated: src/i18n/kit_tr_*)
 ```
 
 Names keep the prefixes they had in ycode (`kit_`, `ui_`, `yc_`). Rules for changing it are ycode's (its `CLAUDE.md`:

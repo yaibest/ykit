@@ -1,5 +1,7 @@
-/* ykit/i18n.h: looking up, variables, plurals, falling back, cutting, the languages, YKit's own words and CUI's.
- * The catalog is tests/i18n (tools/gen-i18n.py, see its en-US/test.ftl). */
+/* ykit/i18n.h: looking up, variables, plurals, the program's languages and falling back, cutting, packs, YKit's own
+ * words and CUI's. The program's catalog is tests/i18n/locales (en-US, ja-JP, zh-CN and the pseudo ones), its pack for
+ * YKit tests/i18n/pack (tools/gen-i18n.py: see en-US/test.ftl). Each part sets the language it needs; the packs are
+ * added last (they stay). */
 #include "ykit/i18n.h"
 #include "ykit/look.h"
 #include "ykit/kit.h"
@@ -7,8 +9,14 @@
 #include "i18n/test_tr_ids.h"
 
 #include <cui/cui_render.h>
+#ifndef KIT_TR_PSEUDO
+#define KIT_TR_PSEUDO 0   /* (YKit built without YKIT_PSEUDO_LOCALES) */
+#endif
 #include <stdio.h>
 #include <string.h>
+
+extern const kit_tr_pack kit_tr_pack_test[];   /* (tests/i18n/test_pack.c) */
+extern const int kit_tr_pack_test_count;
 
 static int fails, checks;
 
@@ -20,6 +28,7 @@ static const kit_tr_catalog *C = &kit_tr_test;
 static char buf[256];
 
 static const char *F(int id, int n, const kit_targ *a) { return kit_tr_fmt(buf, sizeof buf, C, id, n, a); }
+static const char *K(const char *name) { return kit_tr(&kit_tr_kit, kit_tr_find(&kit_tr_kit, name)); }
 
 static bool valid_utf8(const char *s) {
     const unsigned char *p = (const unsigned char *)s;
@@ -33,7 +42,7 @@ static bool valid_utf8(const char *s) {
 }
 
 static void english(void) {
-    kit_tr_set_locale(KIT_LOCALE_EN_US);
+    SAME(kit_tr_locale(), "en-US");   /* until set */
     SAME(kit_tr(C, T_plain), "Hello");
     SAME(F(T_var, 1, (kit_targ[]){ KIT_TS("name", "Ada") }), "Hello, Ada");
     SAME(F(T_var, 1, (kit_targ[]){ KIT_TS("name", NULL) }), "Hello, ");
@@ -67,7 +76,7 @@ static void english(void) {
 }
 
 static void chinese(void) {
-    kit_tr_set_locale(KIT_LOCALE_ZH_CN);
+    kit_tr_set_locale("zh-CN");
     SAME(kit_tr(C, T_plain), "你好");
     SAME(F(T_two, 2, (kit_targ[]){ KIT_TS("a", "1"), KIT_TS("b", "2") }), "2 和 1");   /* its own word order */
     SAME(F(T_files, 1, (kit_targ[]){ KIT_TN("n", 1) }), "1 个文件");                   /* only "other" in Chinese */
@@ -80,10 +89,33 @@ static void chinese(void) {
 #else
     SAME(kit_tr(C, T_key), "Ctrl");
 #endif
+    SAME(kit_tr_lang_of(C), "zh-CN");
+    SAME(kit_tr_lang_of(&kit_tr_kit), "zh-CN");
+    kit_tr_set_locale("zh-TW");                  /* the same language: zh-CN's table */
+    SAME(kit_tr_lang_of(C), "zh-CN");
+    SAME(kit_tr(C, T_plain), "你好");
+    kit_tr_set_locale("zh_CN.UTF-8");            /* as a system gives it */
+    SAME(kit_tr_locale(), "zh-CN");
+}
+
+/* ja-JP: the program has it, YKit has not */
+static void the_programs_language(void) {
+    kit_tr_set_locale("ja-JP");
+    SAME(kit_tr_lang_of(C), "ja-JP");
+    SAME(kit_tr_lang_of(&kit_tr_kit), "en-US");  /* YKit's words: English */
+    SAME(kit_tr(C, T_plain), "こんにちは");
+    SAME(F(T_var, 1, (kit_targ[]){ KIT_TS("name", "Ada") }), "こんにちは、Ada");
+    /* t-files is not in ja-JP: English's text, and English's plurals with it (Japanese's would say "other") */
+    SAME(F(T_files, 1, (kit_targ[]){ KIT_TN("n", 1) }), "one file");
+    SAME(K("kit-reset"), "Reset");
+    SAME(kit_theme_label(kit_theme_default(true)), "Night");
+    kit_tr_set_locale("fr-FR");                  /* nobody has it: English */
+    SAME(kit_tr_lang_of(C), "en-US");
+    SAME(kit_tr(C, T_plain), "Hello");
 }
 
 static void cutting(void) {
-    kit_tr_set_locale(KIT_LOCALE_ZH_CN);
+    kit_tr_set_locale("zh-CN");
     char small[8];   /* "你好，" is 9 bytes: cut at a character, never inside one */
     for (size_t cap = 0; cap <= sizeof small; cap++) {
         memset(small, 'x', sizeof small);
@@ -98,6 +130,12 @@ static void cutting(void) {
     big[sizeof big - 1] = 0;
     const char *r = kit_tr_rot(C, T_var, 1, (kit_targ[]){ KIT_TS("name", big) });
     CHECK(strlen(r) == KIT_TR_ROT_CAP - 1);
+    char tag[KIT_TR_TAG_CAP * 2];   /* a tag longer than kept: cut, no harm */
+    memset(tag, 'z', sizeof tag - 1);
+    tag[sizeof tag - 1] = 0;
+    kit_tr_set_locale(tag);
+    CHECK(strlen(kit_tr_locale()) == KIT_TR_TAG_CAP - 1);
+    SAME(kit_tr_lang_of(C), "en-US");
 }
 
 static void rotating(void) {
@@ -118,48 +156,40 @@ static void finding(void) {
 }
 
 static void languages(void) {
-    CHECK(kit_tr_locales() == KIT_TR_LOCALES);
-    SAME(kit_tr_tag(KIT_LOCALE_EN_US), "en-US");
-    SAME(kit_tr_tag(KIT_LOCALE_ZH_CN), "zh-CN");
-    SAME(kit_tr_tag(-1), "");
-    SAME(kit_tr_tag(KIT_TR_LOCALES), "");
-    SAME(kit_tr_native_name(KIT_LOCALE_ZH_CN), "简体中文");
-    CHECK(kit_tr_locale_at(KIT_TR_LOCALES) == NULL);
-    CHECK(kit_tr_match("zh-Hans-CN") == KIT_LOCALE_ZH_CN);
-    CHECK(kit_tr_match("zh_CN") == KIT_LOCALE_ZH_CN);
-    CHECK(kit_tr_match("zh-TW") == KIT_LOCALE_ZH_CN);
-    CHECK(kit_tr_match("ZH") == KIT_LOCALE_ZH_CN);
-    CHECK(kit_tr_match("en_GB.UTF-8") == KIT_LOCALE_EN_US);
-    CHECK(kit_tr_match("en_US@rg=cnzzzz") == KIT_LOCALE_EN_US);
-    CHECK(kit_tr_match("fr-FR") == -1);
-    CHECK(kit_tr_match("e") == -1);
-    CHECK(kit_tr_match("") == -1);
-    CHECK(kit_tr_match(NULL) == -1);
-#if KIT_TR_PSEUDO
-    CHECK(kit_tr_match("en-XA") == KIT_LOCALE_EN_XA);
-    CHECK(kit_tr_match("ar_XB") == KIT_LOCALE_AR_XB);
-#else
-    CHECK(kit_tr_match("en-XA") == KIT_LOCALE_EN_US);
-#endif
-    SAME(kit_tr_plural_category(KIT_LOCALE_EN_US, 1), "one");
-    SAME(kit_tr_plural_category(KIT_LOCALE_EN_US, 11), "other");
-    SAME(kit_tr_plural_category(KIT_LOCALE_ZH_CN, 1), "other");
+    CHECK(C->nlangs == 5);                       /* the program's: en-US, ja-JP, zh-CN, en-XA, ar-XB */
+    SAME(C->langs[0].tag, "en-US");
+    static const char *const mine[] = { "en-US", "ja-JP", "zh-CN" };
+    CHECK(kit_tr_match("zh-Hans-CN", mine, 3) == 2);
+    CHECK(kit_tr_match("zh_CN", mine, 3) == 2);
+    CHECK(kit_tr_match("ZH", mine, 3) == 2);
+    CHECK(kit_tr_match("en_GB.UTF-8", mine, 3) == 0);
+    CHECK(kit_tr_match("en_US@rg=cnzzzz", mine, 3) == 0);
+    CHECK(kit_tr_match("ja", mine, 3) == 1);
+    CHECK(kit_tr_match("fr-FR", mine, 3) == -1);
+    CHECK(kit_tr_match("e", mine, 3) == -1);
+    CHECK(kit_tr_match("", mine, 3) == -1);
+    CHECK(kit_tr_match(NULL, mine, 3) == -1);
+    CHECK(kit_tr_match("en", NULL, 0) == -1);
+    SAME(kit_tr_plural_category(KIT_PLURAL_ONE_OTHER, 1), "one");
+    SAME(kit_tr_plural_category(KIT_PLURAL_ONE_OTHER, 11), "other");
+    SAME(kit_tr_plural_category(KIT_PLURAL_OTHER, 1), "other");
 
-    kit_tr_set_locale(KIT_LOCALE_EN_US);
+    kit_tr_set_locale("en-US");
     unsigned e = kit_tr_epoch();
-    kit_tr_set_locale(KIT_LOCALE_EN_US);
+    kit_tr_set_locale("en-us");
     CHECK(kit_tr_epoch() == e);                  /* the same language: no change */
-    kit_tr_set_locale(KIT_LOCALE_ZH_CN);
+    kit_tr_set_locale("zh-CN");
     CHECK(kit_tr_epoch() == e + 1);
-    kit_tr_set_locale(-1);
-    kit_tr_set_locale(KIT_TR_LOCALES);
-    CHECK(kit_tr_locale() == KIT_LOCALE_ZH_CN);  /* out of range: ignored */
-    CHECK(!kit_tr_rtl());
+    kit_tr_set_locale(NULL);
+    kit_tr_set_locale("");
+    kit_tr_set_locale(".UTF-8");
+    SAME(kit_tr_locale(), "zh-CN");              /* nothing: ignored */
+    CHECK(!kit_tr_rtl(C));
 }
 
 static void pseudo(void) {
-#if KIT_TR_PSEUDO
-    kit_tr_set_locale(KIT_LOCALE_EN_XA);
+    kit_tr_set_locale("en-XA");                  /* the program's catalog has them (--pseudo) */
+    SAME(kit_tr_lang_of(C), "en-XA");
     const char *s = kit_tr(C, T_plain);
     CHECK(s[0] == '[' && s[strlen(s) - 1] == ']');
     CHECK(strlen(s) > strlen("[Hello]"));       /* accented and longer */
@@ -171,19 +201,23 @@ static void pseudo(void) {
     CHECK(!strstr(s, "1"));                      /* "one file": still the plural variant */
     s = F(T_var, 1, (kit_targ[]){ KIT_TS("name", "Ada") });
     CHECK(strstr(s, "Ada") != NULL);             /* variables as they are */
-    CHECK(!kit_tr_rtl());
-
-    kit_tr_set_locale(KIT_LOCALE_AR_XB);
-    CHECK(kit_tr_rtl());
+    CHECK(!kit_tr_rtl(C));
+#if KIT_TR_PSEUDO
+    SAME(kit_tr_lang_of(&kit_tr_kit), "en-XA");  /* YKit's own, built with YKIT_PSEUDO_LOCALES */
+    CHECK(K("kit-reset")[0] == '[');
+#else
+    SAME(kit_tr_lang_of(&kit_tr_kit), "en-US");  /* without: YKit's words in English, the program's pseudo */
+#endif
+    kit_tr_set_locale("ar-XB");
+    CHECK(kit_tr_rtl(C));
     s = kit_tr(C, T_plain);
     CHECK(strstr(s, "\xe2\x80\xae" "Hello" "\xe2\x80\xac") != NULL);   /* U+202E Hello U+202C */
     s = kit_tr(C, T_format);
     CHECK(strstr(s, "%d") != NULL);
-#endif
 }
 
 static void kit_words(void) {
-    kit_tr_set_locale(KIT_LOCALE_EN_US);
+    kit_tr_set_locale("en-US");
     char d[32];
     kit_duration_text(d, sizeof d, 190);
     SAME(d, "3m 10s");
@@ -194,33 +228,73 @@ static void kit_words(void) {
     SAME(kit_tr_month_short(0), "Jan");
     SAME(kit_tr_month_short(-1), "Dec");
     SAME(kit_tr_month_short(12), "Jan");
-    kit_tr_set_locale(KIT_LOCALE_ZH_CN);
+    kit_tr_set_locale("zh-CN");
     kit_duration_text(d, sizeof d, 190);
     SAME(d, "3 分 10 秒");
     SAME(kit_theme_label(kit_theme_default(true)), "夜");
     SAME(kit_tr_month_short(2), "3月");
-    kit_set_host(&(kit_host){ .elapsed = NULL });
 }
 
 static void cui_words(void) {
     cui_sw_renderer *sw = cui_sw_create();
     cui_ctx *ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
-    kit_tr_set_locale(KIT_LOCALE_EN_US);
+    kit_tr_set_locale("en-US");
     kit_tr_cui_strings(ui);
     const cui_strings *t = cui_get_strings(ui);
     CHECK(t != NULL);
     if (t) { SAME(t->today, "Today"); SAME(t->month[11], "December"); SAME(t->weekday_min[6], "Su"); SAME(t->files_empty, "This folder is empty"); }
-    kit_tr_set_locale(KIT_LOCALE_ZH_CN);
+    kit_tr_set_locale("zh-CN");
     kit_tr_cui_strings(ui);
     t = cui_get_strings(ui);
     if (t) { SAME(t->today, "今天"); SAME(t->month_year, "%Y年%M"); SAME(t->weekday[0], "星期一"); SAME(t->unchanged_lines, "%d 行未改动"); }
+    kit_tr_set_locale("ja-JP");                  /* YKit has no Japanese: CUI's words in English */
+    kit_tr_cui_strings(ui);
+    t = cui_get_strings(ui);
+    if (t) SAME(t->today, "Today");
     cui_destroy(ui);
     cui_sw_destroy(sw);
+}
+
+static void packs(void) {
+    /* refused: for another catalog, or nothing YKit knows */
+    CHECK(!kit_tr_add_pack(C, &kit_tr_pack_test[0]));
+    static const char *const unknown_n[] = { "kit-no-such-word" }, *const unknown_p[] = { "?" };
+    kit_tr_pack none = { "kit", "ja-JP", KIT_PLURAL_OTHER, false, 1, unknown_n, unknown_p };
+    CHECK(!kit_tr_add_pack(&kit_tr_kit, &none));
+    CHECK(!kit_tr_add_pack(&kit_tr_kit, NULL));
+    unsigned e = kit_tr_epoch();
+    for (int i = 0; i < kit_tr_pack_test_count; i++) CHECK(kit_tr_add_pack(&kit_tr_kit, &kit_tr_pack_test[i]));
+    CHECK(kit_tr_epoch() == e + (unsigned)kit_tr_pack_test_count);   /* each pack: a change */
+
+    kit_tr_set_locale("ja-JP");                  /* YKit in Japanese now, from the program's pack */
+    SAME(kit_tr_lang_of(&kit_tr_kit), "ja-JP");
+    SAME(K("kit-reset"), "リセット");
+    char d[32];
+    kit_duration_text(d, sizeof d, 190);
+    SAME(d, "3 分 10 秒");
+    SAME(K("kit-today"), "Today");               /* not in the pack: English */
+    kit_tr_set_locale("zh-CN");                  /* the program's wording ahead of YKit's, YKit's for the rest */
+    SAME(K("kit-reset"), "重置");
+    SAME(K("kit-today"), "今天");
+    kit_tr_set_locale("en-US");
+    SAME(K("kit-reset"), "Reset");
+
+    /* a pack with a name YKit no longer has fits still: the rest is taken */
+    static const char *const mixed_n[] = { "kit-gone", "kit-today" }, *const mixed_p[] = { "x", "Aujourd'hui" };
+    kit_tr_pack mixed = { "kit", "en-GB", KIT_PLURAL_ONE_OTHER, false, 2, mixed_n, mixed_p };
+    CHECK(kit_tr_add_pack(&kit_tr_kit, &mixed));
+    kit_tr_set_locale("en-GB");
+    SAME(K("kit-today"), "Aujourd'hui");         /* the exact tag (the pack) before the same language (en-US) */
+    SAME(K("kit-reset"), "Reset");
+    int added = kit_tr_pack_test_count + 1;
+    while (added < KIT_TR_PACKS_MAX) { CHECK(kit_tr_add_pack(&kit_tr_kit, &mixed)); added++; }
+    CHECK(!kit_tr_add_pack(&kit_tr_kit, &mixed));   /* full */
 }
 
 int main(void) {
     english();
     chinese();
+    the_programs_language();
     cutting();
     rotating();
     finding();
@@ -228,6 +302,7 @@ int main(void) {
     pseudo();
     kit_words();
     cui_words();
-    printf("%s: %d checks, %d failed%s\n", fails ? "FAIL" : "ok", checks, fails, KIT_TR_PSEUDO ? " (with the pseudo languages)" : "");
+    packs();
+    printf("%s: %d checks, %d failed%s\n", fails ? "FAIL" : "ok", checks, fails, KIT_TR_PSEUDO ? "" : " (YKit without its pseudo languages)");
     return fails ? 1 : 0;
 }

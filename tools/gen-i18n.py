@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Generate a text catalog for ykit/i18n.h from Fluent files, <src>/<tag>/*.ftl.
 
-    tools/gen-i18n.py                YKit's own catalog (src/i18n/locales -> src/i18n/kit_tr_*), and the languages'
-                                     header (include/ykit/i18n_locales.h, from src/i18n/locales.txt)
+    tools/gen-i18n.py                YKit's own catalog (src/i18n/locales -> src/i18n/kit_tr_*)
     tools/gen-i18n.py --check        fail when the files are not what the .ftl files make
 
-    A program's catalog (its own words; it links ykit):
+    A program's catalog (its own words, in the languages it has: a folder each):
     gen-i18n.py --src <dir> --ids <file.h> --table <file.c> --name <c name> --prefix <ENUM_> [--drop <id prefix>]
                 [--include <header the table includes>] [--skip <file.ftl>]... [--also <another catalog's src>]...
-                [--check]
+                [--pseudo | --pseudo-if <MACRO>] [--check]
+
+    A program's pack for another catalog (YKit's words in a language YKit has not, or other wording; kit_tr_add_pack):
+    gen-i18n.py --for <that catalog's src> --src <dir> --table <file.c> --name <c name> [--catalog kit] [--check]
 
 The subset of Fluent (https://projectfluent.org/fluent/guide/), the way Winc writes its locales (crates/winc-i18n/
 locales, Apache-2.0; taken from ycode's tools/gen-i18n.py on 2026-12-21):
@@ -24,20 +26,22 @@ locales, Apache-2.0; taken from ycode's tools/gen-i18n.py on 2026-12-21):
     }
 
 Placeables are a variable ({ $name }), a quoted literal ({ "{" }) or a select on a variable, whose keys are a number, a
-plural category (the language's rules: i18n.c kit_tr_plural) or any word (the built-in $platform is macos, windows or
-linux); one key, starred, is the default. No terms, attributes or functions.
+plural category (the language's rules: LANGS below, i18n.c kit_tr_plural_category) or any word (the built-in $platform
+is macos, windows or linux); one key, starred, is the default. No terms, attributes or functions.
 
-en-US is the source: every message is there. Another language may leave one out (the English text is used) but may
-not have one English lacks or use a variable English's does not. The languages and their order are YKit's
-(src/i18n/locales.txt); a catalog's folder may have fewer, never another. --also: another catalog the same program
-links; no id may be in both.
+The languages are the catalog's: the folders under <src>. en-US is the source: every message is there. Another
+language may leave one out (the English text is used) but may not have one English lacks or use a variable English's
+does not. A language's plural rules and direction come from LANGS (by its first part); one not there is refused, to
+be added there. --also: another catalog the same program links; no id may be in both. A pack (--for) may have any of
+the other catalog's messages, in any language, en-US too; not one that catalog lacks.
 
 A pattern goes into C as a string: text as it is, then for a placeable \\x01name\\x02 (a variable) or \\x03name\\x02 (a
 select), each variant \\x04key\\x02 ... \\x05, the select closed by \\x06.
 
-Two pseudo languages are made from en-US, for testing only (built when KIT_TR_PSEUDO is 1: YKIT_PSEUDO_LOCALES):
-en-XA, every letter accented, the text 40 % longer and in [brackets] (cut, overflowing, pieced together or never
-translated text shows); ar-XB, every word right to left (U+202E ... U+202C) and the language's direction RTL.
+Two pseudo languages are made from en-US, for testing only (--pseudo; --pseudo-if MACRO: when the macro is 1; YKit's
+own: KIT_TR_PSEUDO, set by its YKIT_PSEUDO_LOCALES): en-XA, every letter accented, the text 40 % longer and in
+[brackets] (cut, overflowing, pieced together or never translated text shows); ar-XB, every word right to left
+(U+202E ... U+202C), the table's direction RTL.
 """
 import argparse
 import math
@@ -46,33 +50,23 @@ import re
 import sys
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MANIFEST = os.path.join(KIT, "src", "i18n", "locales.txt")
+OWN = os.path.join(KIT, "src", "i18n", "locales")
 SOURCE = "en-US"
 PLURALS = {"one-other": "KIT_PLURAL_ONE_OTHER", "other": "KIT_PLURAL_OTHER"}   # i18n.h's kit_plural
-PSEUDO = [("en-XA", "[Éñĝļîšĥ]", "one-other", "ltr"),
-          ("ar-XB", "‮RTL‬ pseudo", "one-other", "rtl")]
+# A language's plural rules (CLDR's, as kit_plural groups them) and direction, by its first part. One with rules no
+# group has (fr: 0 and 1 are "one"; ru, pl, ar: more categories) needs a group in i18n.h and i18n.c first, and tests.
+LANGS = {
+    "en": ("one-other", "ltr"), "de": ("one-other", "ltr"), "nl": ("one-other", "ltr"), "sv": ("one-other", "ltr"),
+    "da": ("one-other", "ltr"), "nb": ("one-other", "ltr"), "fi": ("one-other", "ltr"), "it": ("one-other", "ltr"),
+    "zh": ("other", "ltr"), "ja": ("other", "ltr"), "ko": ("other", "ltr"),
+}
+PSEUDO = [("en-XA", "one-other", "ltr"), ("ar-XB", "one-other", "rtl")]
 
 ID_RE = re.compile(r"^([a-z][a-z0-9-]*)\s*=\s?(.*)$")
 
 
 class FtlError(Exception):
     pass
-
-
-def read_manifest(path=MANIFEST):
-    """[(tag, native name, plural, direction)] in order"""
-    out = []
-    with open(path, encoding="utf-8") as f:
-        for n, line in enumerate(f, 1):
-            if not line.strip() or line.lstrip().startswith("#"):
-                continue
-            parts = line.split(None, 3)
-            if len(parts) != 4 or parts[1] not in PLURALS or parts[2] not in ("ltr", "rtl"):
-                raise FtlError(f"{path}:{n}: expected: tag plural ltr|rtl name")
-            out.append((parts[0], parts[3].strip(), parts[1], parts[2]))
-    if not out or out[0][0] != SOURCE:
-        raise FtlError(f"{path}: {SOURCE} must come first")
-    return out
 
 
 def parse_file(path):
@@ -307,15 +301,38 @@ def c_string(s):
     return out + '"'
 
 
-def load(src, tags, skip=()):
-    """{tag: {id: Pattern}} for the tags that have a folder under src (en-US must)"""
+def enum_name(prefix, drop, k):
+    if drop and k.startswith(drop):
+        k = k[len(drop):]
+    return prefix + k.replace("-", "_")
+
+
+def lang_info(tag, where):
+    """(plural, direction) of a tag"""
+    first = tag.split("-")[0].lower()
+    if tag in [p[0] for p in PSEUDO] or first not in LANGS:
+        raise FtlError(f"{where}: {tag}: a language gen-i18n.py does not know (add it to LANGS)")
+    return LANGS[first]
+
+
+def languages(src):
+    """the tags under src, en-US first"""
+    if not os.path.isdir(src):
+        raise FtlError(f"{src}: no such folder")
+    tags = sorted(n for n in os.listdir(src) if os.path.isdir(os.path.join(src, n)))
+    for t in tags:
+        lang_info(t, src)
+    return ([SOURCE] if SOURCE in tags else []) + [t for t in tags if t != SOURCE]
+
+
+def load(src, skip=(), source_needed=True):
+    """{tag: {id: Pattern}} for every language under src"""
+    tags = languages(src)
+    if source_needed and SOURCE not in tags:
+        raise FtlError(f"{src}: no {SOURCE}")
     locales = {}
     for tag in tags:
         d = os.path.join(src, tag)
-        if not os.path.isdir(d):
-            if tag == SOURCE:
-                raise FtlError(f"{src}: no {SOURCE}")
-            continue
         msgs = {}
         for name in sorted(os.listdir(d)):
             if not name.endswith(".ftl") or name in skip:
@@ -325,47 +342,31 @@ def load(src, tags, skip=()):
                     raise FtlError(f"{tag}/{name}: {k} is in another file too")
                 msgs[k] = Pattern(v, f"{tag}/{name}: {k}")
         locales[tag] = msgs
-    for name in sorted(os.listdir(src)):
-        if os.path.isdir(os.path.join(src, name)) and name not in tags:
-            raise FtlError(f"{src}/{name}: not a language YKit knows (src/i18n/locales.txt)")
-    source = locales[SOURCE]
-    for tag, msgs in locales.items():
-        for k, p in msgs.items():
-            if k not in source:
-                raise FtlError(f"{tag}: {k} is not in {SOURCE}")
-            extra = p.vars - source[k].vars - {"platform"}
-            if extra:
-                raise FtlError(f"{tag}: {k} uses {sorted(extra)}, which {SOURCE} does not")
     return locales
 
 
-def enum_name(prefix, drop, k):
-    if drop and k.startswith(drop):
-        k = k[len(drop):]
-    return prefix + k.replace("-", "_")
+def check_against(locales, source, what):
+    """every message of locales is in source (an en-US's), with no variable source's lacks"""
+    for tag, msgs in locales.items():
+        for k, p in msgs.items():
+            if k not in source:
+                raise FtlError(f"{tag}: {k} is not in {what}")
+            extra = p.vars - source[k].vars - {"platform"}
+            if extra:
+                raise FtlError(f"{tag}: {k} uses {sorted(extra)}, which {what} does not")
 
 
-def gen_locales_header(manifest, rel):
-    h = [f"/* Generated by YKit's tools/gen-i18n.py from {rel}: do not edit. The languages, in their order. */",
-         "#ifndef KIT_I18N_LOCALES_H", "#define KIT_I18N_LOCALES_H", "",
-         "#ifndef KIT_TR_PSEUDO", "#define KIT_TR_PSEUDO 0   /* 1 (YKIT_PSEUDO_LOCALES): en-XA and ar-XB too, for testing */",
-         "#endif", ""]
-    for i, (tag, *_rest) in enumerate(manifest):
-        h.append(f"#define KIT_LOCALE_{tag.replace('-', '_').upper()} {i}")
-    h.append(f"#define KIT_LOCALES_REAL {len(manifest)}")
-    for i, (tag, *_rest) in enumerate(PSEUDO):
-        h.append(f"#define KIT_LOCALE_{tag.replace('-', '_').upper()} {len(manifest) + i}   /* only when KIT_TR_PSEUDO */")
-    h += [f"#define KIT_TR_LOCALES (KIT_LOCALES_REAL + (KIT_TR_PSEUDO ? {len(PSEUDO)} : 0))", "", "#endif", ""]
-    return "\n".join(h)
+def lang_entry(tag, sym, plural, d):
+    return f"    {{ {c_string(tag)}, {PLURALS[plural]}, {str(d == 'rtl').lower()}, {sym} }},"
 
 
-def gen_catalog(a, manifest):
-    tags = [m[0] for m in manifest]
-    locales = load(a.src, tags, set(a.skip or ()))
+def gen_catalog(a):
+    locales = load(a.src, set(a.skip or ()))
     source = locales[SOURCE]
+    check_against(locales, source, SOURCE)
     ids = sorted(source)
     for other in a.also or ():
-        theirs = load(other, tags)[SOURCE]
+        theirs = load(other)[SOURCE]
         both = sorted(set(ids) & set(theirs))
         if both:
             raise FtlError(f"{a.src} and {other} both have {', '.join(both[:8])}")
@@ -382,17 +383,8 @@ def gen_catalog(a, manifest):
 
     n = len(ids)
     c = [f"/* Generated by YKit's tools/gen-i18n.py from {rel}: do not edit. */",
-         f'#include "{a.include or os.path.basename(a.ids)}"', ""]
-    if a.locales_info:
-        c += ["/* the languages (src/i18n/locales.txt), then the pseudo ones */",
-              "const kit_tr_locale_info kit_tr_locale_table[KIT_TR_LOCALES] = {"]
-        for tag, native, plural, d in manifest:
-            c.append(f"    {{ {c_string(tag)}, {c_string(native)}, {PLURALS[plural]}, {str(d == 'rtl').lower()} }},")
-        c.append("#if KIT_TR_PSEUDO")
-        for tag, native, plural, d in PSEUDO:
-            c.append(f"    {{ {c_string(tag)}, {c_string(native)}, {PLURALS[plural]}, {str(d == 'rtl').lower()} }},")
-        c += ["#endif", "};", ""]
-    c += ["/* the ids in order (sorted: kit_tr_find searches them) */", f"static const char *const names[{n}] = {{"]
+         f'#include "{a.include or os.path.basename(a.ids)}"', "",
+         "/* the ids in order (sorted: kit_tr_find searches them) */", f"static const char *const names[{n}] = {{"]
     c += [f"    {c_string(k)}," for k in ids]
     c += ["};", "", "/* 0 plain text, 1 only $platform in it, 2 other variables */", f"static const unsigned char kinds[{n}] = {{"]
     kinds = []
@@ -414,52 +406,83 @@ def gen_catalog(a, manifest):
             c.append(f"    {c_string(p.encode())}," if p is not None else "    NULL,")
         c.extend(["};", ""])
 
-    for tag in tags:
-        if tag not in locales:
-            continue
+    for tag in locales:
         for k in ids:
             if k not in locales[tag]:
                 missing.setdefault(tag, []).append(k)
-        table(tag, locales[tag], "" if tag == SOURCE else ": NULL where it has none (the English text is used)")
-    c.append("#if KIT_TR_PSEUDO")
-    table("en-XA", {k: pseudo_long(p) for k, p in source.items()}, ": made from en-US (accented, 40 % longer, bracketed)")
-    table("ar-XB", {k: pseudo_rtl(p) for k, p in source.items()}, ": made from en-US (each word right to left)")
-    c += ["#endif", "", "/* by language (locales.txt's order); NULL: a language this catalog has nothing in */",
-          "static const char *const *const tables[KIT_TR_LOCALES] = {"]
-    c += [f"    {('t_' + t.replace('-', '_')) if t in locales else 'NULL'}," for t in tags]
-    c += ["#if KIT_TR_PSEUDO", "    t_en_XA,", "    t_ar_XB,", "#endif", "};", "",
-          f"static char *cache[KIT_TR_LOCALES * {n}];   /* (kit_tr: a message with only $platform in it, formatted once) */", "",
-          f"const kit_tr_catalog {sym} = {{ {c_string(a.name)}, {n}, names, kinds, tables, cache }};", ""]
-    return "\n".join(h), "\n".join(c), missing
+        table(tag, locales[tag], "" if tag == SOURCE else ": NULL where it has none (the next table down gives it)")
+    entries = [lang_entry(t, "t_" + t.replace("-", "_"), *lang_info(t, a.src)) for t in locales]
+    pseudo = []
+    if a.pseudo or a.pseudo_if:
+        open_if, close_if = ([f"#if {a.pseudo_if}"], ["#endif"]) if a.pseudo_if else ([], [])
+        c += open_if
+        table("en-XA", {k: pseudo_long(p) for k, p in source.items()}, ": made from en-US (accented, 40 % longer, bracketed)")
+        table("ar-XB", {k: pseudo_rtl(p) for k, p in source.items()}, ": made from en-US (each word right to left)")
+        c += close_if
+        pseudo = open_if + [lang_entry(t, "t_" + t.replace("-", "_"), pl, d) for t, pl, d in PSEUDO] + close_if
+    c += ["", "/* the languages it has, en-US first */", "static const kit_tr_lang langs[] = {"] + entries + pseudo
+    c += ["};", "", "static kit_tr_state state;   /* (i18n.c's: the tables in use, the packs, the text kept) */", "",
+          f"const kit_tr_catalog {sym} = {{ {c_string(a.name)}, {n}, names, kinds, langs, (int)(sizeof langs / sizeof langs[0]), &state }};", ""]
+    return {a.ids: "\n".join(h), a.table: "\n".join(c)}, missing
+
+
+def gen_pack(a):
+    source = load(a.for_)[SOURCE]
+    pack = load(a.src, set(a.skip or ()), source_needed=False)
+    if not pack:
+        raise FtlError(f"{a.src}: no language in it")
+    check_against(pack, source, f"{os.path.relpath(a.for_)}'s {SOURCE}")
+    catalog = a.catalog or ("kit" if os.path.abspath(a.for_) == os.path.abspath(OWN) else None)
+    if not catalog:
+        raise FtlError("--catalog: the name of the catalog the pack is for")
+    rel = os.path.relpath(a.src, a.root)
+    sym = f"kit_tr_pack_{a.name}"
+    c = [f'/* Generated by YKit\'s tools/gen-i18n.py from {rel}: do not edit. A pack for the catalog "{catalog}". */',
+         '#include "ykit/i18n.h"', ""]
+    packs = []
+    for tag, msgs in pack.items():
+        t = tag.replace("-", "_")
+        ks = sorted(msgs)
+        c.append(f"static const char *const n_{t}[{len(ks)}] = {{")
+        c += [f"    {c_string(k)}," for k in ks]
+        c += ["};", f"static const char *const p_{t}[{len(ks)}] = {{"]
+        c += [f"    {c_string(msgs[k].encode())}," for k in ks]
+        c += ["};", ""]
+        plural, d = lang_info(tag, a.src)
+        packs.append(f"    {{ {c_string(catalog)}, {c_string(tag)}, {PLURALS[plural]}, {str(d == 'rtl').lower()}, {len(ks)}, n_{t}, p_{t} }},")
+    c += [f"/* kit_tr_add_pack(&kit_tr_{catalog}, &{sym}[i]) for each */",
+          f"const kit_tr_pack {sym}[{len(packs)}] = {{"] + packs + ["};", f"const int {sym}_count = {len(packs)};", ""]
+    return {a.table: "\n".join(c)}, {}
 
 
 def main():
     ap = argparse.ArgumentParser(description="ykit/i18n.h catalogs from Fluent files")
-    ap.add_argument("--src", default=os.path.join(KIT, "src", "i18n", "locales"))
+    ap.add_argument("--src", default=OWN)
     ap.add_argument("--ids", default=os.path.join(KIT, "src", "i18n", "kit_tr_ids.h"))
     ap.add_argument("--table", default=os.path.join(KIT, "src", "i18n", "kit_tr_table.c"))
     ap.add_argument("--include", help="what the table includes for the ids (default: the ids header's name)")
-    ap.add_argument("--name", default="kit", help="the catalog: kit_tr_<name>")
+    ap.add_argument("--name", default="kit", help="the catalog: kit_tr_<name>; a pack: kit_tr_pack_<name>")
     ap.add_argument("--prefix", default="KIT_TR_")
     ap.add_argument("--drop", default=None, help="an id prefix left out of the enum's names")
     ap.add_argument("--skip", action="append", help="a .ftl file name that is not this catalog's")
     ap.add_argument("--also", action="append", help="another catalog's src: no id in both")
+    ap.add_argument("--pseudo", action="store_true", help="add en-XA and ar-XB")
+    ap.add_argument("--pseudo-if", dest="pseudo_if", help="add them when this macro is 1")
+    ap.add_argument("--for", dest="for_", help="make a pack for the catalog whose src this is")
+    ap.add_argument("--catalog", help="the name of the catalog a pack is for (YKit's: kit)")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
-    own = os.path.abspath(a.src) == os.path.abspath(os.path.join(KIT, "src", "i18n", "locales"))
+    own = os.path.abspath(a.src) == os.path.abspath(OWN)
     if own and a.drop is None:
         a.drop = "kit-"
-    a.locales_info = own
+    if own and not a.pseudo and not a.pseudo_if:
+        a.pseudo_if = "KIT_TR_PSEUDO"
     a.root = KIT if own else os.getcwd()
     try:
-        manifest = read_manifest()
-        h, c, missing = gen_catalog(a, manifest)
+        paths, missing = gen_pack(a) if a.for_ else gen_catalog(a)
     except FtlError as e:
         print(f"gen-i18n: {e}", file=sys.stderr)
         return 1
-    paths = {a.ids: h, a.table: c}
-    if own:
-        paths[os.path.join(KIT, "include", "ykit", "i18n_locales.h")] = gen_locales_header(manifest, "src/i18n/locales.txt")
     if a.check:
         stale = [p for p, text in paths.items() if not os.path.exists(p) or open(p, encoding="utf-8").read() != text]
         if stale:

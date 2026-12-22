@@ -38,7 +38,23 @@ static const char *const t_en_US[12] = {
     "\003n\002\0040\002nothing\005\004*other\002\001n\002 items\005\006",
 };
 
-/* zh-CN: NULL where it has none (the English text is used) */
+/* ja-JP: NULL where it has none (the next table down gives it) */
+static const char *const t_ja_JP[12] = {
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    "\343\201\223\343\202\223\343\201\253\343\201\241\343\201\257",
+    NULL,
+    "\343\201\223\343\202\223\343\201\253\343\201\241\343\201\257\343\200\201\001name\002",
+    NULL,
+    NULL,
+};
+
+/* zh-CN: NULL where it has none (the next table down gives it) */
 static const char *const t_zh_CN[12] = {
     "\001n\002 \344\270\252\346\226\207\344\273\266",
     "%d \350\241\214\346\234\252\346\224\271\345\212\250",
@@ -54,7 +70,6 @@ static const char *const t_zh_CN[12] = {
     "\003n\002\0040\002\346\262\241\346\234\211\005\004*other\002\001n\002 \351\241\271\005\006",
 };
 
-#if KIT_TR_PSEUDO
 /* en-XA: made from en-US (accented, 40 % longer, bracketed) */
 static const char *const t_en_XA[12] = {
     "[\003n\002\004one\002\303\266\303\261\303\251 \306\222\303\256\304\274\303\251\005\004*other\002\001n\002 \306\222\303\256\304\274\303\251\305\241\005\006 \303\266\303\261\303\251]",
@@ -87,18 +102,16 @@ static const char *const t_ar_XB[12] = {
     "\003n\002\0040\002\342\200\217\342\200\256nothing\342\200\254\342\200\217\005\004*other\002\001n\002 \342\200\217\342\200\256items\342\200\254\342\200\217\005\006",
 };
 
-#endif
 
-/* by language (locales.txt's order); NULL: a language this catalog has nothing in */
-static const char *const *const tables[KIT_TR_LOCALES] = {
-    t_en_US,
-    t_zh_CN,
-#if KIT_TR_PSEUDO
-    t_en_XA,
-    t_ar_XB,
-#endif
+/* the languages it has, en-US first */
+static const kit_tr_lang langs[] = {
+    { "en-US", KIT_PLURAL_ONE_OTHER, false, t_en_US },
+    { "ja-JP", KIT_PLURAL_OTHER, false, t_ja_JP },
+    { "zh-CN", KIT_PLURAL_OTHER, false, t_zh_CN },
+    { "en-XA", KIT_PLURAL_ONE_OTHER, false, t_en_XA },
+    { "ar-XB", KIT_PLURAL_ONE_OTHER, true, t_ar_XB },
 };
 
-static char *cache[KIT_TR_LOCALES * 12];   /* (kit_tr: a message with only $platform in it, formatted once) */
+static kit_tr_state state;   /* (i18n.c's: the tables in use, the packs, the text kept) */
 
-const kit_tr_catalog kit_tr_test = { "test", 12, names, kinds, tables, cache };
+const kit_tr_catalog kit_tr_test = { "test", 12, names, kinds, langs, (int)(sizeof langs / sizeof langs[0]), &state };
