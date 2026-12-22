@@ -29,6 +29,7 @@ const char *kit__reset(void);   /* (the host's word for Reset, else YKit's) */
 void kit__count(char *out, size_t cap, int kind, int n);   /* a section's count (the host's words, else YKit's) */
 void kit__elapsed(char *out, size_t cap, long m, long s);  /* "3m 10s" (the host's words, else YKit's) */
 const char *kit__keys(int id);
+void kit__icons_new_context(cui_ctx *ui);   /* icons.c: masks left at this address are another (freed) context's */
 #define ui_keys kit__keys
 const char *kit__tip(const char *text, int keys);
 #define ui_tip kit__tip

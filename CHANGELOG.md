@@ -2,6 +2,24 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.15.0 (2026-12-22)
+
+- The gallery (`examples/`, `YKIT_BUILD_EXAMPLES`, on when YKit is built on its own): eleven pages (Language, Look,
+  Rows, Fields, Buttons, Controls, Settings, Menus, Overlays, Feedback, Charts) as a library (`ykit_gallery_ui`) for the
+  interactive `ykit_gallery` and for `tests/shots.c`; its words its own catalog (`examples/locales`: en-US, zh-CN,
+  ja-JP in part) with a pack for YKit (`examples/kitpack`: some of YKit's words in Japanese), the way a program has
+  them (`examples/gen.sh`).
+- `tests/shots.c` (`ykit_shots`): 154 pictures, every page in Night and Day, YKit's words and the gallery's, at
+  1240x820 and 900x700, the other languages and the open menus, dialogs and popovers (600x400 too); about 15 s in
+  Release. `tools/shot-diff.sh` (capture, compare, base): before and after a change, byte for byte.
+- Fixed: the stroke icons' masks were one cache for every `cui_ctx`; a second context (a window, a test's next
+  picture) drew the first one's textures (solid boxes on the software renderer) and could destroy them through the
+  wrong context. Now each entry is its context's, and `kit_look_install` forgets those left at a freed context's
+  address (`tests/test_contexts.c`).
+- The pseudo languages: en-XA accents only from Latin-1 and Latin Extended-A (the rarer letters drew as nothing in
+  CUI's fonts); ar-XB marks each piece of text with U+200F instead of overriding each word (CUI laid those out as
+  runs of their own).
+
 ## 0.14.1 (2026-12-22)
 
 - `ykit/i18n.h` includes no CUI (`kit_tr_cui_strings` takes a `struct cui_ctx *`): a part of a program without a

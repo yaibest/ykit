@@ -213,7 +213,7 @@ static void pseudo(void) {
     kit_tr_set_locale("ar-XB");
     CHECK(kit_tr_rtl(C));
     s = kit_tr(C, T_plain);
-    CHECK(strstr(s, "\xe2\x80\xae" "Hello" "\xe2\x80\xac") != NULL);   /* U+202E Hello U+202C */
+    CHECK(!strcmp(s, "\xe2\x80\x8f" "Hello" "\xe2\x80\x8f"));   /* between right-to-left marks (U+200F) */
     s = kit_tr(C, T_format);
     CHECK(strstr(s, "%d") != NULL);
 }

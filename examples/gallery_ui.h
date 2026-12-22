@@ -1,0 +1,56 @@
+/* YKit's gallery (docs: ycode's docs/design/libs/ykit-gallery.md): one set of pages for three programs, the
+ * interactive gallery (gallery.c), the headless pictures (tests/shots.c) and the random input (tests/fuzz_gallery.c,
+ * later). Its words are its own catalog (examples/locales, kit_tr_gallery), the way a program has them. */
+#ifndef YKIT_GALLERY_UI_H
+#define YKIT_GALLERY_UI_H
+
+#include <cui/cui.h>
+#include <ykit/i18n.h>
+#include <stdbool.h>
+#include "gallery_tr_ids.h"
+
+enum { GP_LANGUAGE, GP_LOOK, GP_ROWS, GP_FIELDS, GP_BUTTONS, GP_CONTROLS, GP_SETTINGS, GP_MENUS, GP_OVERLAYS, GP_FEEDBACK,
+       GP_CHARTS, GP_COUNT };
+
+/* what is open on a page when it is pictured (tests/shots.c sets it before the frames; the page opens it once) */
+enum { GO_NONE, GO_MENU, GO_LONG_MENU, GO_SELECT_FIELD, GO_DIALOG, GO_LONG_DIALOG, GO_MODAL, GO_POPOVER, GO_RANGE };
+
+typedef struct gallery {
+    int page;
+    bool dark;
+    bool own_host;               /* the gallery's kit_host words (its catalog's g-host-*), else YKit's own */
+    int lang;                    /* kit_tr_gallery.langs[lang] */
+    int open;                    /* GO_*: opened on the page's first frames */
+    int opened_page;             /* (the page `open` was done for; -1 not yet) */
+    int shown_page;              /* (the page `since` is for) */
+    double since;                /* when the page was shown (skeletons) */
+    /* the parts' values */
+    bool fold[2];
+    char field[64], input[64], framed[64], key[64], area[512], search[64];
+    bool field_focus, case_on, word_on;
+    bool sw[2], check[3];
+    int stepper, seg, seg_narrow, select, select_field, menu_color;
+    bool wrap;
+    bool dialog, long_dialog, modal;
+    cui_date_range range;
+    int nav;
+    float meter;
+} gallery;
+
+void gallery_init(gallery *g);
+/* once with the context, before the first frame: the look, a CJK font for the Chinese and Japanese text (the system's,
+ * when there is one), the gallery's pack for YKit (Japanese), then the language, theme and host g asks for */
+void gallery_setup(cui_ctx *ui, gallery *g);
+void gallery_apply(cui_ctx *ui, const gallery *g);   /* the language, theme and host of g (after changing them) */
+void gallery_frame(cui_ctx *ui, gallery *g);
+const char *gallery_page_slug(int page);         /* "language", "look": the pictures' names */
+int gallery_lang_find(const char *tag);          /* kit_tr_gallery's index of a tag; -1 none */
+
+/* the pages (gallery_pages.c) */
+void gallery_page(cui_ctx *ui, gallery *g);
+
+/* the gallery's words (G(id) static text, GF(...) with variables in a rotating buffer) */
+#define G(id) kit_tr(&kit_tr_gallery, GT_##id)
+#define GF(id, ...) kit_tr_rot(&kit_tr_gallery, GT_##id, (int)(sizeof((kit_targ[]){ __VA_ARGS__ }) / sizeof(kit_targ)), (const kit_targ[]){ __VA_ARGS__ })
+
+#endif

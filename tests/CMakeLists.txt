@@ -13,3 +13,23 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME ykit_gen_i18n COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/test_gen_i18n.py)
 endif()
+
+# the gallery's pages pictured (tools/shot-diff.sh compares two runs)
+add_executable(ykit_shots shots.c)
+set_target_properties(ykit_shots PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+target_link_libraries(ykit_shots PRIVATE ykit_gallery_ui)
+# (ctest pictures a few, the Language page's, as a smoke test: all of them under ASan take minutes; tools/shot-diff.sh
+# takes them all, in Release, in about 15 s)
+add_test(NAME ykit_shots COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/shots)
+add_test(NAME ykit_shots_run COMMAND ykit_shots ${CMAKE_CURRENT_BINARY_DIR}/shots language-)
+
+# more than one cui_ctx: the icons' masks are each context's
+add_executable(ykit_test_contexts test_contexts.c)
+set_target_properties(ykit_test_contexts PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+target_link_libraries(ykit_test_contexts PRIVATE ykit)
+add_test(NAME ykit_contexts COMMAND ykit_test_contexts)
+
+# the gallery's words: its catalog and its pack for YKit are what examples/locales and examples/kitpack make
+if(Python3_FOUND)
+    add_test(NAME ykit_gallery_words COMMAND sh ${PROJECT_SOURCE_DIR}/examples/gen.sh --check)
+endif()

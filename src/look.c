@@ -89,7 +89,10 @@ static void builder(cui_theme *t, cui_theme_mode mode, cui_accent accent, void *
     if (kit_host_get()->syntax) kit_host_get()->syntax(t, p);   /* (the application's code colors) */
 }
 
-void kit_look_install(cui_ctx *ui) { cui_set_theme_builder(ui, builder, NULL); }
+void kit_look_install(cui_ctx *ui) {
+    kit__icons_new_context(ui);   /* (a new context may have a freed one's address: its masks are not this one's) */
+    cui_set_theme_builder(ui, builder, NULL);
+}
 
 void kit_look_choose(cui_ctx *ui, const char *dark_id, const char *light_id) {
     const kit_theme_tokens *d = dark_id ? kit_theme_find(dark_id) : NULL, *l = light_id ? kit_theme_find(light_id) : NULL;

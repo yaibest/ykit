@@ -39,9 +39,9 @@ A pattern goes into C as a string: text as it is, then for a placeable \\x01name
 select), each variant \\x04key\\x02 ... \\x05, the select closed by \\x06.
 
 Two pseudo languages are made from en-US, for testing only (--pseudo; --pseudo-if MACRO: when the macro is 1; YKit's
-own: KIT_TR_PSEUDO, set by its YKIT_PSEUDO_LOCALES): en-XA, every letter accented, the text 40 % longer and in
-[brackets] (cut, overflowing, pieced together or never translated text shows); ar-XB, every word right to left
-(U+202E ... U+202C), the table's direction RTL.
+own: KIT_TR_PSEUDO, set by its YKIT_PSEUDO_LOCALES): en-XA, letters accented (Latin-1 and Latin Extended-A only),
+the text 40 % longer and in [brackets] (cut, overflowing, pieced together or never translated text shows); ar-XB,
+each piece of text between right-to-left marks (U+200F), the table's direction RTL (the layout mirrored).
 """
 import argparse
 import math
@@ -237,13 +237,15 @@ class Pattern:
 
 # ---- the pseudo languages ----
 
-ACCENT = dict(zip("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
-                  "åƀçðéƒĝĥîĵķļɱñöþ"
-                  "ǫŕšţûṽŵẋýž"
-                  "ÅƁÇÐÉƑĜĤÎĴĶĻḾÑÖÞ"
-                  "ǪŔŠŢÛṼŴẊÝŽ"))
-PAD = "öñé ţŵö ţĥŕéé ƒöûŕ ƒîṽé " \
-      "šîẋ šéṽéñ éîĝĥţ ñîñé ţéñ "
+# Accented letters only from Latin-1 and Latin Extended-A (in every text font, CUI's Inter too); a letter with none
+# there stays as it is (b f m p q v x). Rarer ones (\u0191, \u1e3e...) drew as nothing in the gallery's first pictures.
+ACCENT = dict(zip("acdeghijklnorstuwyzACDEGHIJKLNORSTUWYZ",
+                  "\u00e5\u00e7\u010f\u00e9\u011d\u0125\u00ee\u0135\u0137\u013c\u00f1\u00f6\u0155\u0161\u0163"
+                  "\u00fb\u0175\u00fd\u017e"
+                  "\u00c5\u00c7\u010e\u00c9\u011c\u0124\u00ce\u0134\u0136\u013b\u00d1\u00d6\u0154\u0160\u0162"
+                  "\u00db\u0174\u00dd\u017d"))
+PAD = "\u00f6\u00f1\u00e9 \u0163\u0175\u00f6 \u0163\u0125\u0155\u00e9\u00e9 f\u00f6\u00fb\u0155 f\u00eev\u00e9 " \
+      "\u0161\u00eex \u0161\u00e9v\u00e9\u00f1 \u00e9\u00ee\u011d\u0125\u0163 \u00f1\u00ee\u00f1\u00e9 \u0163\u00e9\u00f1 "
 FORMAT_RE = re.compile(r"(%[a-zA-Z%])")   # CUI's own formats in a few messages ("%d unchanged lines", "%M %Y")
 
 
@@ -277,9 +279,12 @@ def pseudo_long(p):
 
 
 def pseudo_rtl(p):
-    def flip(s):
-        return re.sub(r"(\S+)", lambda m: "‏‮" + m.group(1) + "‬‏", s)
-    return Pattern("", p.where + " (ar-XB)", _map_text(p.parts, flip))
+    """each piece of text between right-to-left marks (U+200F): it stays readable, the punctuation at its ends goes
+    to the right side, and what the language tests is the layout mirrored (a word wrapped in U+202E ... U+202C each
+    was laid out as runs of its own, spread over the line)"""
+    def mark(s):
+        return "\u200f" + s + "\u200f" if s.strip() else s
+    return Pattern("", p.where + " (ar-XB)", _map_text(p.parts, mark))
 
 
 # ---- generating ----
@@ -417,7 +422,7 @@ def gen_catalog(a):
         open_if, close_if = ([f"#if {a.pseudo_if}"], ["#endif"]) if a.pseudo_if else ([], [])
         c += open_if
         table("en-XA", {k: pseudo_long(p) for k, p in source.items()}, ": made from en-US (accented, 40 % longer, bracketed)")
-        table("ar-XB", {k: pseudo_rtl(p) for k, p in source.items()}, ": made from en-US (each word right to left)")
+        table("ar-XB", {k: pseudo_rtl(p) for k, p in source.items()}, ": made from en-US (right to left marks)")
         c += close_if
         pseudo = open_if + [lang_entry(t, "t_" + t.replace("-", "_"), pl, d) for t, pl, d in PSEUDO] + close_if
     c += ["", "/* the languages it has, en-US first */", "static const kit_tr_lang langs[] = {"] + entries + pseudo

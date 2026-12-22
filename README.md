@@ -71,10 +71,15 @@ cui_label(ui, kit_tr(&kit_tr_app, TR_settings_title));
 kit_tr_fmt(buf, sizeof buf, &kit_tr_app, TR_files_count, 1, (kit_targ[]){ KIT_TN("n", 3) });
 ```
 
+The gallery (`examples/`): every part on eleven pages, in Night and Day, with YKit's words or the gallery's, in English,
+Chinese, Japanese (in part) and the pseudo languages: `build/examples/ykit_gallery [tag]`. Its pages pictured headless
+(`tests/shots.c`) are what `tools/shot-diff.sh` compares before and after a change.
+
 Built on its own (beside a CUI checkout, `YKIT_CUI_DIR`, default `../cui`), with its tests and the pseudo languages:
 
 ```sh
 cmake -S . -B build && cmake --build build && ctest --test-dir build
+tools/shot-diff.sh base HEAD /tmp/a && tools/shot-diff.sh capture /tmp/b && tools/shot-diff.sh compare /tmp/a /tmp/b
 tools/gen-i18n.py          # after changing src/i18n/locales/ (generated: src/i18n/kit_tr_*)
 ```
 

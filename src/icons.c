@@ -22,10 +22,16 @@
 
 /* ---- masks kept as textures ---- */
 
-#define MASKS 256
+#define MASKS 256   /* masks kept, for every context together; past it the least used one goes */
 
+/* A mask's texture is its context's (CUI's textures are per context): an entry is found only by the context that made
+ * it, and destroyed only through it. One left by another context when it is reused is forgotten, not destroyed: that
+ * context may be gone (its textures with it); if it is still alive the texture stays in it until it goes (at most
+ * MASKS of them). Since a new context may get a freed one's address, kit_look_install forgets the masks kept at it. Before 2026-12-22 the cache was shared: a second context (another window, a test's next picture)
+ * drew the first one's textures, and could destroy them through the wrong context. */
 typedef struct {
     uint64_t key;
+    cui_ctx *ui;     /* the context the texture is in (compared, never followed) */
     cui_texture tex;
     kit_irect area;
     uint64_t used;
@@ -33,6 +39,13 @@ typedef struct {
 
 static mask_entry masks[MASKS];
 static uint64_t mask_clock;
+
+/* kit_look_install: a context starting (once each). Masks kept at its address are a freed context's: forgotten, not
+ * destroyed. (A live context installed twice leaves its old textures in it, at most MASKS.) */
+void kit__icons_new_context(cui_ctx *ui) {
+    for (int i = 0; i < MASKS; i++)
+        if (masks[i].ui == ui) memset(&masks[i], 0, sizeof masks[i]);
+}
 
 static uint64_t hash_shapes(const kit_stroke *s, int n, float width, float scale) {
     uint64_t h = 1469598103934665603ull;
@@ -59,7 +72,7 @@ void kit_stroke_draw(cui_ctx *ui, const kit_stroke *s, int n, float width, cui_c
     uint64_t key = hash_shapes(copy, n, width, scale);
     mask_entry *e = NULL, *oldest = &masks[0];
     for (int i = 0; i < MASKS; i++) {
-        if (masks[i].key == key) { e = &masks[i]; break; }
+        if (masks[i].key == key && masks[i].ui == ui) { e = &masks[i]; break; }
         if (masks[i].used < oldest->used) oldest = &masks[i];
     }
     if (!e) {
@@ -72,8 +85,9 @@ void kit_stroke_draw(cui_ctx *ui, const kit_stroke *s, int n, float width, cui_c
         kit_stroke_mask(copy, n, width, scale, a, cov);
         for (int i = 0; i < w * h; i++) { rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = 255; rgba[i * 4 + 3] = cov[i]; }
         e = oldest;
-        if (e->tex) cui_image_destroy(ui, e->tex);
+        if (e->tex && e->ui == ui) cui_image_destroy(ui, e->tex);
         e->tex = cui_image_create(ui, w, h, rgba);
+        e->ui = ui;
         e->area = a;
         e->key = key;
         free(cov);
