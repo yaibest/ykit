@@ -18,7 +18,7 @@ static void paint(cui_ctx *ui, cui_rect r, void *user) {
 }
 
 /* the picture of one frame of a context of its own: w x h at 2x */
-static unsigned char *picture(int *bytes, cui_ctx **keep) {
+static unsigned char *picture(int *bytes, cui_ctx **keep, cui_sw_renderer **keep_sw) {
     cui_sw_renderer *sw = cui_sw_create();
     cui_ctx *ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw), .theme = CUI_THEME_DARK });
     kit_look_install(ui);
@@ -34,20 +34,21 @@ static unsigned char *picture(int *bytes, cui_ctx **keep) {
     if (!px) abort();
     cui_sw_render(sw, dd, px, w, h, w * 4, CUI_SW_RGBA);
     *bytes = w * h * 4;
-    if (keep) *keep = ui;
+    if (keep) { *keep = ui; *keep_sw = sw; }   /* (freed by the caller: LeakSanitizer on Linux counts them) */
     else { cui_destroy(ui); cui_sw_destroy(sw); }
     return px;
 }
 
 int main(void) {
     int n1, n2, n3;
-    unsigned char *a = picture(&n1, NULL);   /* a context, gone */
-    unsigned char *b = picture(&n2, NULL);   /* the next one (likely at the same address) */
+    unsigned char *a = picture(&n1, NULL, NULL);   /* a context, gone */
+    unsigned char *b = picture(&n2, NULL, NULL);   /* the next one (likely at the same address) */
     cui_ctx *alive = NULL;
-    unsigned char *c = picture(&n3, &alive);   /* one more, kept alive */
+    cui_sw_renderer *alive_sw = NULL;
+    unsigned char *c = picture(&n3, &alive, &alive_sw);   /* one more, kept alive */
     unsigned char *d;
     int n4;
-    d = picture(&n4, NULL);                   /* drawn while another context is alive */
+    d = picture(&n4, NULL, NULL);                  /* drawn while another context is alive */
     CHECK(n1 == n2 && n2 == n3 && n3 == n4);
     CHECK(!memcmp(a, b, (size_t)n1));
     CHECK(!memcmp(a, c, (size_t)n1));
@@ -58,5 +59,6 @@ int main(void) {
     printf("%s: contexts (%d lit, %d partly lit pixels)\n", fails ? "FAIL" : "ok", lit, partly);
     free(a); free(b); free(c); free(d);
     cui_destroy(alive);
+    cui_sw_destroy(alive_sw);
     return fails ? 1 : 0;
 }
