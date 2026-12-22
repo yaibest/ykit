@@ -2,6 +2,21 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.18.0 (2026-12-23)
+
+Needs CUI with the caret that stands still in a window without the focus (yaibest, 2026-12-23).
+
+- Loops (what turns, sweeps or breathes while work goes on) have a clock of their own: `kit_anim_time`, `kit_wake_anim`,
+  `kit_anim_on`, `KIT_ANIM_FPS` (look.h). They run with the Animations setting on and their window in front, at most 30
+  frames a second; otherwise they ask for no frame, stand where they were and go on from there. The loaders, the glow,
+  the sweep, the shimmer, a tab's busy mark, the tiles' spinner and the placeholders' breath use it. A window left behind
+  another while agents work asked for 30 frames a second; now it asks for none (ycode: 29.8 to 0.2 frames/s).
+  **A caller of `kit_paint_loader`, `kit_paint_sweep` or `kit_tool_row_paint` passes `kit_anim_time(ui)`, not
+  `cui_time(ui)`, and asks for frames with `kit_wake_anim`.**
+- `kit_paint_sweep` with the Animations setting off draws the text once (it left a lighter band standing in it);
+  `kit_shimmer` is that sweep (30 frames a second; it was CUI's, at the display's rate).
+- A terminal waiting for its first output no longer asks for frames once "Starting" is in.
+
 ## 0.17.1 (2026-12-22)
 
 - The gallery's programs link on Linux: its `YB_APP` is compiled into each program, not kept in its archive (GNU ld

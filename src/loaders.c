@@ -8,7 +8,8 @@
  *   grid   a 3x3 grid with a wave running through it: indexing, scanning many files
  *
  * They are drawn with lines, circles and rounded rects (crisp at any size, not CUI's dithered spinners), ask
- * for a frame about 30 times a second while drawn, and hold still with the Animations setting off. Nothing here
+ * for a frame 30 times a second while drawn, and hold still with the Animations setting off or the window not in
+ * front (look.h, loops). Nothing here
  * allocates: the glow's path is a fixed-size array on the stack. */
 #include "ykit/kit.h"
 #include "kit_internal.h"
@@ -17,7 +18,6 @@
 #include <string.h>
 
 #define PI_F 3.14159265f
-#define FRAME (1.0f / 30)   /* the wakeup while one moves */
 
 float kit_loader_width(int style, float size) {
     if (style == KIT_LOADER_DOTS) return roundf(size * 1.4f);
@@ -89,14 +89,14 @@ void kit_paint_loader(cui_ctx *ui, cui_rect r, int style, cui_color c, double no
         break;
     }
     }
-    if (moving) cui_request_wakeup(ui, FRAME);
+    kit_wake_anim(ui, 0);
 }
 
 typedef struct { int style; cui_color c; } loader_paint;
 
 static void paint_loader(cui_ctx *ui, cui_rect r, void *user) {
     const loader_paint *l = user;
-    kit_paint_loader(ui, r, l->style, l->c, cui_time(ui));
+    kit_paint_loader(ui, r, l->style, l->c, kit_anim_time(ui));
 }
 
 void kit_loader_ex(cui_ctx *ui, int style, float size, const kit_loader_opts *o) {
@@ -147,9 +147,9 @@ static void paint_glow(cui_ctx *ui, cui_rect r, void *user) {
     const glow_paint *g = user;
     if (g->k <= 0.004f || r.w < 8 || r.h < 8) return;
     if (g->k >= 0.999f) glow_full++;
-    double t = kit_motion_on() ? fmod(cui_time(ui), 3600.0) : 0;
+    double t = kit_motion_on() ? kit_anim_time(ui) : 0;
     kit_glow_paint(ui, r, g->radius, &(kit_glow_look){ .k = g->k, .t = t });   /* over the box's own border (drawn inside r) */
-    if (kit_motion_on()) cui_request_wakeup(ui, FRAME);
+    kit_wake_anim(ui, 0);
 }
 
 void kit_glow_begin(cui_ctx *ui) { cui_box_begin(ui, &(cui_box){ .dir = CUI_STACK, .width = CUI_FILL }); }

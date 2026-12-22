@@ -349,7 +349,8 @@ static void tool_row(cui_ctx *ui, int i, int kind, int mark, const char *verb, c
     r.icon = kind;
     r.mark = mark;
     r.shimmer = shimmer;
-    r.now = cui_time(ui);
+    r.now = kit_anim_time(ui);
+    if (shimmer) kit_wake_anim(ui, 0);
     r.chevron = true;
     cui_push_id_int(ui, i);
     kit_painted(ui, "g-tool-row", CUI_FILL, CUI_PX(24), kit_tool_row_paint, &r, sizeof r);

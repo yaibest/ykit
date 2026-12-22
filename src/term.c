@@ -1036,7 +1036,8 @@ void kit_term_view(cui_ctx *ui, kit_term *x, float height, const kit_term_look *
     if (x->started && !x->got_output) {   /* from 150 ms on, fading in */
         double age = cui_time(ui) - x->started_at;
         p.waiting = age < 0.15 ? 0 : age > 0.3 ? 1 : (float)((age - 0.15) / 0.15);
-        cui_request_wakeup(ui, age < 0.15 ? (float)(0.15 - age) : 1.0f / 30);
+        if (age < 0.15) cui_request_wakeup(ui, (float)(0.15 - age));
+        else if (age < 0.3) cui_request_wakeup(ui, 0);
     }
     if (x->started) p.images = collect_images(ui, x, cw, ch, &p.nimages);
     x->nimages_shown = p.nimages;

@@ -171,7 +171,6 @@ void kit_alert(cui_ctx *ui, const char *title, const char *description, int tone
 void kit_menu_label(cui_ctx *ui, const char *text) { cui_menu_label(ui, text); }
 void kit_menu_keep_check_column(cui_ctx *ui) { cui_menu_keep_check_column(ui); }
 
-void kit_shimmer(cui_ctx *ui, const char *text) { cui_shimmer_text(ui, text, .size = KIT_FONT); }
 
 void kit_badge(cui_ctx *ui, const char *text, const char *icon) { cui_badge(ui, text, .icon = icon, .size = CUI_SIZE_SM); }
 
@@ -212,11 +211,13 @@ static float skeleton_strength(cui_ctx *ui, double since) {
     double age = cui_time(ui) - since;
     float k = 0;
     if (age >= 0.15) {
-        double ph = (age - 0.15) * 3.92699;
+        double ph = kit_motion_on() ? kit_anim_time(ui) * 3.92699 : 0;   /* (its breath: a loop) */
         k = 0.8f + 0.2f * (float)sin(ph);
         if (age < 0.3) k *= (float)((age - 0.15) / 0.15);   /* comes in */
     }
-    cui_request_wakeup(ui, age < 0.15 ? (float)(0.15 - age) : 1.0f / 30);
+    if (age < 0.15) cui_request_wakeup(ui, (float)(0.15 - age));
+    else if (age < 0.3) cui_request_wakeup(ui, 0);
+    else kit_wake_anim(ui, 0);
     return k;
 }
 
@@ -353,6 +354,7 @@ void kit_paint_sweep(cui_ctx *ui, cui_rect line, float x, float span, float size
     const kit_palette *p = kit_pal();
     cui_color base = kit_c(p->text_muted), hi = kit_c(p->text);
     draw(ui, base, u);
+    if (!kit_motion_on()) return;   /* at rest: the text, once (a band standing in it would read as a mark) */
     float band = size * 3.2f;
     double f = fmod(now, SWEEP_PERIOD) / SWEEP_PERIOD;
     float at = x - band + (span + 2 * band) * (float)f, slice = band / SWEEP_SLICES;
@@ -363,6 +365,25 @@ void kit_paint_sweep(cui_ctx *ui, cui_rect line, float x, float span, float size
         draw(ui, cui_mix(base, hi, sinf(3.14159265f * ((float)k + 0.5f) / SWEEP_SLICES)), u);
         cui_pop_clip(ui);
     }
+}
+
+typedef struct { const char *text; cui_rect r; } shimmer_paint;
+
+static void draw_shimmer(cui_ctx *ui, cui_color c, void *u) {
+    const shimmer_paint *s = u;
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ s->r.x, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, s->r.y, s->r.h) }, c, s->text, -1);
+}
+
+static void paint_shimmer(cui_ctx *ui, cui_rect r, void *user) {
+    shimmer_paint s = { user, r };
+    kit_paint_sweep(ui, r, r.x, r.w, KIT_FONT, kit_anim_time(ui), draw_shimmer, &s);
+    kit_wake_anim(ui, 0);
+}
+
+void kit_shimmer(cui_ctx *ui, const char *text) {
+    if (!text) return;
+    cui_text_metrics m = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, text, -1);
+    cui_canvas_ex(ui, "kit-shimmer", CUI_PX(ceilf(m.width)), CUI_PX(roundf(m.height)), paint_shimmer, text, strlen(text) + 1, &(cui_canvas_opts){ .no_input = true });
 }
 
 void kit_paint_fade_edge(cui_ctx *ui, cui_rect line, float right, float width, kit_color under) {

@@ -563,7 +563,7 @@ static void sweep_text(cui_ctx *ui, cui_color c, void *u) {
 static void paint_feedback(cui_ctx *ui, cui_rect r, void *user) {
     (void)user;
     const kit_palette *p = kit_pal();
-    double now = cui_time(ui);
+    double now = kit_anim_time(ui);
     kit_paint_loader(ui, (cui_rect){ r.x + 4, r.y + 6, 20, 16 }, KIT_LOADER_ORBIT, kit_c(p->accent), now);
     cui_rect line = { r.x, r.y, 300, 28 };
     kit_paint_sweep(ui, line, line.x + 40, 160, KIT_FONT, now, sweep_text, &line);

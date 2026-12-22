@@ -37,8 +37,8 @@ void kit_tab_paint(cui_ctx *ui, cui_rect r, const kit_tab *t) {
     if (t->modified && !t->hovered) {   /* unsaved edits: a dot where the close button goes */
         cui_draw_circle(ui, (cui_vec2){ close.x + 8, close.y + 8 }, 3, kit_c(p->modified_dot));
     } else if (t->busy && !t->hovered) {   /* something running: the arc of a spinner there */
-        kit_icon_refresh(ui, close.x + 8, close.y + 8, (float)cui_time(ui) * 1.25f, kit_c(p->accent));
-        cui_request_wakeup(ui, 1.0f / 30);
+        kit_icon_refresh(ui, close.x + 8, close.y + 8, (float)kit_anim_time(ui) * 1.25f, kit_c(p->accent));
+        kit_wake_anim(ui, 0);
     } else if (t->hovered || t->active) {
         if (t->close_hovered) cui_draw_rect(ui, close, CUI_CORNERS(8), kit_c(p->hover));
         kit_icon_close(ui, close.x + 8, close.y + 8, 6.5f, kit_c(t->close_hovered ? p->text_muted : p->text_dim));
