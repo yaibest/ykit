@@ -216,6 +216,84 @@ g-ch-rate-label = 90–100%
 g-ch-heat = A year
 g-ch-series = Series colors
 
+## step 4's pages
+
+g-page-data = Data
+g-page-layout = Layout
+g-page-workbench = Workbench
+g-page-agent = Agent
+g-page-stress = Stress
+
+g-data-list = A card of rows
+g-data-item-file = A file
+g-data-item-folder = A folder
+g-data-item-agent = An agent
+g-data-item-term = A terminal
+g-data-json = JSON
+g-data-picture = A picture
+g-data-files = The file browser
+g-data-tiles = Tiles and the Dock
+g-data-avatars = Avatars
+
+g-layout-split = A split
+g-layout-open = Open the side
+g-layout-close = Close the side
+g-layout-side = The side
+g-layout-side-desc = Opens and closes with motion; drag its edge.
+g-layout-rest = The rest of the space, filled.
+g-layout-stack = A column's sections
+g-layout-sec-threads = Threads
+g-layout-sec-title = A titled section
+g-layout-sec-drag = Its height is dragged by its top edge.
+g-layout-sec-files = Files
+g-layout-sec-rest = It takes the rest of the column.
+
+g-wb-tree = A tree of 300 rows
+g-wb-tabs = Tabs
+g-wb-handle = The Dock's handle
+
+g-agent-tools = Tool rows
+g-agent-read = Read
+g-agent-edit = Edited
+g-agent-search = Searched for
+g-agent-run = Running
+g-agent-fetch = Could not fetch
+g-agent-sub = A sub-agent
+g-agent-sub-what = checks the tests
+g-agent-waiting = Waiting for you
+g-agent-waiting-what = to allow a command
+g-agent-thought = Thought
+g-agent-card = A message card
+g-agent-fact-done = Done
+g-agent-card-body = The tests pass now. **Two** changes:
+
+    - the masks are each context's
+    - the breadcrumb mirrors right to left
+g-agent-card-note = Sent to this thread
+g-agent-more = Show all
+g-agent-less = Show less
+g-agent-reply = Reply
+g-agent-ask = A request card
+g-agent-ask-title = How should it go on?
+g-agent-choice1 = Fix it now
+g-agent-choice1-desc = Edits the two files and runs the tests again.
+g-agent-choice2 = Leave a note
+g-agent-choice3 = Stop here
+g-agent-allow = Allow
+g-agent-composer = The composer
+g-agent-placeholder = Ask the agent to do something. @ mentions, / commands.
+g-agent-role = role
+g-agent-agent = agent
+g-agent-cmd-compact = Make the conversation shorter
+g-agent-cmd-review = Review the changes
+g-agent-cmd-model = Choose the model
+
+g-stress-rows = { $n } rows, long paths
+g-stress-long = Words with no place to break
+g-stress-sentence = A sentence long enough to wrap several times in a narrow window, so the box grows down and never out past the window's edge.
+g-stress-many = Thirty buttons
+g-stress-select = A select of 200, at the right edge
+
 ## the gallery's own words for YKit's (kit_host: shown with "Words from: The gallery")
 
 g-host-reset = Back to default

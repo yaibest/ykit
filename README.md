@@ -71,9 +71,10 @@ cui_label(ui, kit_tr(&kit_tr_app, TR_settings_title));
 kit_tr_fmt(buf, sizeof buf, &kit_tr_app, TR_files_count, 1, (kit_targ[]){ KIT_TN("n", 3) });
 ```
 
-The gallery (`examples/`): every part on eleven pages, in Night and Day, with YKit's words or the gallery's, in English,
+The gallery (`examples/`): every part on sixteen pages, in Night and Day, with YKit's words or the gallery's, in English,
 Chinese, Japanese (in part) and the pseudo languages: `build/examples/ykit_gallery [tag]`. Its pages pictured headless
-(`tests/shots.c`) are what `tools/shot-diff.sh` compares before and after a change.
+(`tests/shots.c`) are what `tools/shot-diff.sh` compares before and after a change; `ykit_fuzz` drives them with
+random input (under ASan: `ykit_fuzz 20000`).
 
 Built on its own (beside a CUI checkout, `YKIT_CUI_DIR`, default `../cui`), with its tests and the pseudo languages:
 

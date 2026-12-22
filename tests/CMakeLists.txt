@@ -33,3 +33,11 @@ add_test(NAME ykit_contexts COMMAND ykit_test_contexts)
 if(Python3_FOUND)
     add_test(NAME ykit_gallery_words COMMAND sh ${PROJECT_SOURCE_DIR}/examples/gen.sh --check)
 endif()
+
+# random input over the gallery (tests/fuzz_gallery.c): a short run under ctest, ykit_fuzz 20000 by hand
+add_executable(ykit_fuzz fuzz_gallery.c)
+set_target_properties(ykit_fuzz PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+target_link_libraries(ykit_fuzz PRIVATE ykit_gallery_ui)
+add_test(NAME ykit_fuzz COMMAND ykit_fuzz 2000 7)
+# CUI only prints a duplicate interactive id (two parts sharing one in a frame): a failure here, as a sanitizer's report
+set_tests_properties(ykit_fuzz ykit_shots_run PROPERTIES FAIL_REGULAR_EXPRESSION "share id;Sanitizer;runtime error")

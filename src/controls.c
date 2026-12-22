@@ -109,7 +109,9 @@ bool kit_stepper(cui_ctx *ui, const char *id, int *value, int min, int max, int 
 
 #define SEG_MAX 6
 
-typedef struct { char labels[SEG_MAX][48]; int n, index, hovered; float seg_w, slot_x; } segmented_paint;
+/* right to left (cui_paint_rtl), the first segment is at the right; paint keeps the direction in the control's state
+ * (rtl_id) for the next frame's hit test, which is built before anything is laid out */
+typedef struct { char labels[SEG_MAX][48]; int n, index, hovered; float seg_w, slot_x; cui_id rtl_id; } segmented_paint;
 
 static void paint_segmented(cui_ctx *ui, cui_rect r, void *user) {
     const segmented_paint *s = user;
@@ -118,15 +120,18 @@ static void paint_segmented(cui_ctx *ui, cui_rect r, void *user) {
     uint32_t track = kit_argb_over(kit_argb(p->group_bg), p->hover);
     cui_color raised, edge;
     kit_segment_colors(track, &raised, &edge);
+    bool rtl = cui_paint_rtl(ui);
+    *(bool *)cui_state(ui, s->rtl_id, sizeof(bool)) = rtl;
     cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW + 2), kit_over(p->group_bg, p->hover));
     if (s->index >= 0) {
-        cui_rect slot = { r.x + 2 + s->slot_x, r.y + 2, s->seg_w, r.h - 4 };
+        cui_rect slot = { rtl ? r.x + r.w - 2 - s->slot_x - s->seg_w : r.x + 2 + s->slot_x, r.y + 2, s->seg_w, r.h - 4 };
         cui_draw_rect(ui, slot, CUI_CORNERS(KIT_RADIUS_ROW), edge);
         cui_draw_rect(ui, (cui_rect){ slot.x + 0.5f, slot.y + 0.5f, slot.w - 1, slot.h - 1 }, CUI_CORNERS(KIT_RADIUS_ROW - 0.5f), raised);
     }
     kit_color track_c = kit_rgb_hex(track & 0xffffff);
     for (int i = 0; i < s->n; i++) {
-        cui_rect seg = { r.x + 2 + (float)i * (s->seg_w + SEGMENT_GAP), r.y + 2, s->seg_w, r.h - 4 };
+        float off = 2 + (float)i * (s->seg_w + SEGMENT_GAP);
+        cui_rect seg = { rtl ? r.x + r.w - off - s->seg_w : r.x + off, r.y + 2, s->seg_w, r.h - 4 };
         bool sel = i == s->index, hov = i == s->hovered;
         if (hov && !sel) cui_draw_rect(ui, seg, CUI_CORNERS(KIT_RADIUS_ROW), kit_over(track_c, p->hover));
         float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, s->labels[i], -1).width;
@@ -163,8 +168,12 @@ bool kit_segmented_in(cui_ctx *ui, const char *id, const char *const *labels, in
     kit__snprintf(aid, sizeof aid, "%s-slide", id);
     s.slot_x = cui_animate_spring(ui, cui_make_id(ui, aid), (float)(s.index < 0 ? 0 : s.index) * (s.seg_w + SEGMENT_GAP), 0.16f, 0);
     cui_rect last = cui_get_rect(ui, cui_make_id(ui, id));
+    kit__snprintf(aid, sizeof aid, "%s-rtl", id);
+    s.rtl_id = cui_make_id(ui, aid);
+    bool rtl = *(bool *)cui_state(ui, s.rtl_id, sizeof(bool));   /* (as painted last frame) */
     if (kit_hovering(ui, id) && last.w > 0) {
-        int i = (int)floorf((cui_mouse_pos(ui).x - last.x - 2) / (s.seg_w + SEGMENT_GAP));
+        float from = rtl ? last.x + last.w - 2 - cui_mouse_pos(ui).x : cui_mouse_pos(ui).x - last.x - 2;
+        int i = (int)floorf(from / (s.seg_w + SEGMENT_GAP));
         s.hovered = i >= 0 && i < s.n ? i : -1;
     }
     cui_canvas_result r = kit_painted(ui, id, CUI_PX(total), CUI_PX(CONTROL_H), paint_segmented, &s, sizeof s);
@@ -520,8 +529,16 @@ static void paint_crumb(cui_ctx *ui, cui_rect r, void *user) {
     const crumb_paint *c = user;
     const kit_palette *p = kit_pal();
     float top = kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h);
+    float wa = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, c->a, -1).width;
+    if (cui_paint_rtl(ui)) {   /* right to left: the first at the right, the chevron pointing left */
+        float x = r.x + r.w - wa, wb = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, c->b, -1).width;
+        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ x, top }, kit_c(p->text_muted), c->a, -1);
+        kit_icon_chevron(ui, x - 10, r.y + r.h / 2, 6.5f, 3.14159265f, kit_c(p->text_dim));
+        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ x - 20 - wb, top }, kit_c(p->text), c->b, -1);
+        return;
+    }
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x, top }, kit_c(p->text_muted), c->a, -1);
-    float x = r.x + cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, c->a, -1).width;
+    float x = r.x + wa;
     kit_icon_chevron(ui, x + 10, r.y + r.h / 2, 6.5f, 0, kit_c(p->text_dim));
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ x + 20, top }, kit_c(p->text), c->b, -1);
 }

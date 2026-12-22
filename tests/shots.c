@@ -1,7 +1,8 @@
 /* The gallery's pages pictured headless with CUI's software renderer (docs: ycode's docs/design/libs/ykit-gallery.md
  * KG4): every page in Night and Day, with YKit's words and the gallery's, at two sizes, in English; every page in the
- * other languages (Chinese, Japanese and the pseudo ones) once; and the open states (menus, dialogs, popovers) at
- * the sizes that matter. Animations off, the pointer away, a fixed number of frames of 1/60 s: the same each time.
+ * other languages (Chinese, Japanese and the pseudo ones) once; the open states (menus, dialogs, popovers, the
+ * composer's lists) at the sizes that matter, and the long pages whole (a tall picture). Animations off, the pointer
+ * away, a fixed number of frames of 1/60 s: the same each time.
  * tools/shot-diff.sh compares two runs byte for byte.
  *   ykit_shots <folder> [filter]     (filter: only pictures whose name has it) */
 #include "../examples/gallery_ui.h"
@@ -90,6 +91,17 @@ int main(int argc, char **argv) {
         { GP_OVERLAYS, GO_MODAL, "modal", 600, 400 },
         { GP_OVERLAYS, GO_POPOVER, "popover", 900, 700 },
         { GP_CONTROLS, GO_RANGE, "range", 1240, 820 },
+        /* step 4: the long pages whole (taller than a window), the composer's lists and chip menu, the stress page small */
+        { GP_DATA, GO_NONE, "tall", 1240, 2200 },
+        { GP_LAYOUT, GO_NONE, "tall", 1240, 1100 },
+        { GP_AGENT, GO_NONE, "tall", 1240, 2200 },
+        { GP_AGENT, GO_MENTIONS, "mentions", 1240, 2200 },
+        { GP_AGENT, GO_COMMANDS, "commands", 1240, 2200 },
+        { GP_AGENT, GO_CHIP_MENU, "chip-menu", 1240, 2200 },
+        { GP_STRESS, GO_NONE, "tall", 1240, 1600 },
+        { GP_STRESS, GO_NONE, "small", 600, 400 },
+        { GP_STRESS, GO_BIG_SELECT, "big-select", 900, 700 },
+        { GP_STRESS, GO_BIG_SELECT, "big-select", 600, 400 },
     };
     for (size_t i = 0; i < sizeof states / sizeof states[0]; i++)
         for (int l = 0; l < 2; l++) {

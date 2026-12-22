@@ -210,6 +210,84 @@ g-ch-rate-label = 90–100%
 g-ch-heat = 一年
 g-ch-series = 系列配色
 
+## step 4's pages
+
+g-page-data = 数据
+g-page-layout = 布局
+g-page-workbench = 工作台
+g-page-agent = Agent
+g-page-stress = 压力
+
+g-data-list = 一组行的卡片
+g-data-item-file = 一个文件
+g-data-item-folder = 一个文件夹
+g-data-item-agent = 一个 agent
+g-data-item-term = 一个终端
+g-data-json = JSON
+g-data-picture = 一张图
+g-data-files = 文件浏览器
+g-data-tiles = 方块和 Dock
+g-data-avatars = 头像
+
+g-layout-split = 分栏
+g-layout-open = 打开侧边
+g-layout-close = 关上侧边
+g-layout-side = 侧边
+g-layout-side-desc = 开合有动画；拖它的边改宽度。
+g-layout-rest = 剩下的空间，填满。
+g-layout-stack = 一列的区块
+g-layout-sec-threads = 会话
+g-layout-sec-title = 带标题的区块
+g-layout-sec-drag = 拖它的上边改高度。
+g-layout-sec-files = 文件
+g-layout-sec-rest = 占满这一列剩下的部分。
+
+g-wb-tree = 300 行的树
+g-wb-tabs = 标签
+g-wb-handle = Dock 的把手
+
+g-agent-tools = 工具行
+g-agent-read = 读了
+g-agent-edit = 改了
+g-agent-search = 搜了
+g-agent-run = 正在运行
+g-agent-fetch = 没取到
+g-agent-sub = 子 agent
+g-agent-sub-what = 检查测试
+g-agent-waiting = 等你
+g-agent-waiting-what = 允许一条命令
+g-agent-thought = 想了想
+g-agent-card = 消息卡片
+g-agent-fact-done = 完成
+g-agent-card-body = 测试现在都过了。**两处**改动：
+
+    - 遮罩按上下文分开
+    - 面包屑从右往左时镜像
+g-agent-card-note = 发给了这个会话
+g-agent-more = 展开全部
+g-agent-less = 收起
+g-agent-reply = 回复
+g-agent-ask = 请求卡片
+g-agent-ask-title = 接下来怎么做？
+g-agent-choice1 = 现在就修
+g-agent-choice1-desc = 改这两个文件，再跑一次测试。
+g-agent-choice2 = 留个说明
+g-agent-choice3 = 到这里为止
+g-agent-allow = 允许
+g-agent-composer = 输入框
+g-agent-placeholder = 让 agent 做点什么。@ 提及，/ 命令。
+g-agent-role = 角色
+g-agent-agent = agent
+g-agent-cmd-compact = 把对话压短
+g-agent-cmd-review = 检查改动
+g-agent-cmd-model = 选模型
+
+g-stress-rows = { $n } 行，长路径
+g-stress-long = 没处可断的词
+g-stress-sentence = 一句足够长的话，在窄窗口里会折好几行，所以框往下长，绝不超出窗口的边。
+g-stress-many = 三十个按钮
+g-stress-select = 200 项的选择，在右边缘
+
 ## the gallery's own words for YKit's
 
 g-host-reset = 回到默认

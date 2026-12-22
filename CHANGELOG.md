@@ -2,6 +2,22 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.16.0 (2026-12-22)
+
+Needs CUI with `cui_paint_rtl` (yaibest's CUI, 2026-12-22).
+
+- Right to left (a box around it with `CUI_DIRECTION_RTL`): `kit_breadcrumb` draws the first part at the right and its
+  chevron pointing left; `kit_segmented` / `kit_segmented_in` put the first segment at the right, the raised one and
+  the pointer's segment found from the right too (the direction is kept from paint for the next frame's hit test).
+- The gallery: five more pages (Data, Layout, Workbench, Agent, Stress; `examples/gallery_pages2.c`): the list card,
+  JSON, a picture, the file browser over 500 made-up entries, tiles and the Dock, avatars; a split that opens and is
+  dragged, a column's sections; a tree of 300 rows and tabs (only the rows in view built), the Dock's handle; tool rows,
+  a message card, a request card, the composer with its "@" and "/" lists and a chip menu; 500 long paths, an
+  unbreakable id, 30 buttons, a select of 200 at the window's edge.
+- `tests/shots.c`: 234 pictures (the long pages whole, the composer's lists, the stress page at 600x400), about 28 s in
+  Release. `tests/fuzz_gallery.c` (`ykit_fuzz [frames] [seed]`): random input over every page, language, theme and
+  host, the window resized; 2000 frames under `ctest`.
+
 ## 0.15.0 (2026-12-22)
 
 - The gallery (`examples/`, `YKIT_BUILD_EXAMPLES`, on when YKit is built on its own): eleven pages (Language, Look,

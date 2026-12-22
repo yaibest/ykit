@@ -11,13 +11,16 @@ extern const kit_tr_pack kit_tr_pack_gallery[];   /* (gallery_pack.c, examples/k
 extern const int kit_tr_pack_gallery_count;
 
 static const char *const slugs[GP_COUNT] = { "language", "look", "rows", "fields", "buttons", "controls", "settings", "menus",
-                                             "overlays", "feedback", "charts" };
+                                             "overlays", "feedback", "charts", "data", "layout", "workbench", "agent", "stress" };
 static const int page_words[GP_COUNT] = { GT_page_language, GT_page_look, GT_page_rows, GT_page_fields, GT_page_buttons,
                                           GT_page_controls, GT_page_settings, GT_page_menus, GT_page_overlays, GT_page_feedback,
-                                          GT_page_charts };
+                                          GT_page_charts, GT_page_data, GT_page_layout, GT_page_workbench, GT_page_agent,
+                                          GT_page_stress };
 static const char *const page_icons[GP_COUNT] = { CUI_ICON_GLOBE, CUI_ICON_PALETTE, CUI_ICON_LIST, CUI_ICON_TYPE,
                                                   CUI_ICON_SQUARE_CHECK, CUI_ICON_SLIDERS_HORIZONTAL, CUI_ICON_SETTINGS,
-                                                  CUI_ICON_MENU, CUI_ICON_LAYERS, CUI_ICON_BELL, CUI_ICON_CHART_BAR };
+                                                  CUI_ICON_MENU, CUI_ICON_LAYERS, CUI_ICON_BELL, CUI_ICON_CHART_BAR,
+                                                  CUI_ICON_DATABASE, CUI_ICON_PANEL_LEFT, CUI_ICON_FOLDER_OPEN, CUI_ICON_SPARKLES,
+                                                  CUI_ICON_ZAP };
 
 const char *gallery_page_slug(int page) { return page >= 0 && page < GP_COUNT ? slugs[page] : ""; }
 
@@ -48,6 +51,8 @@ void gallery_init(gallery *g) {
     g->wrap = true;
     g->range = (cui_date_range){ { 2026, 12, 1 }, { 2026, 12, 21 } };
     g->meter = 0.62f;
+    g->split_open = true;
+    g->sec_open[0] = true;
 }
 
 /* ---- the gallery's kit_host: its own wording for YKit's few words, shortcuts, a maker's mark ---- */
@@ -116,6 +121,18 @@ void gallery_setup(cui_ctx *ui, gallery *g) {
     kit_motion_enable(true);
     kit_look_install(ui);
     cjk_fallback(ui);
+    unsigned char px[64 * 40 * 4];   /* a made-up picture: a gradient with a ring */
+    for (int y = 0; y < 40; y++)
+        for (int x = 0; x < 64; x++) {
+            unsigned char *q = &px[(y * 64 + x) * 4];
+            int dx = x - 40, dy = y - 18, d = dx * dx + dy * dy;
+            bool ring = d > 70 && d < 130;
+            q[0] = (unsigned char)(ring ? 255 : 60 + x * 2);
+            q[1] = (unsigned char)(ring ? 220 : 90 + y * 3);
+            q[2] = (unsigned char)(ring ? 120 : 200 - x);
+            q[3] = 255;
+        }
+    g->picture = cui_image_create(ui, 64, 40, px);
     gallery_apply(ui, g);
 }
 
@@ -186,7 +203,8 @@ void gallery_frame(cui_ctx *ui, gallery *g) {
             if (g->shown_page != g->page) { g->since = cui_time(ui); g->shown_page = g->page; }
             cui_scroll(ui, .id = "g-main", .width = CUI_FILL, .height = CUI_FILL) {
                 cui_column(ui, .width = CUI_FILL, .max_width = 880, .pad_x = 28, .pad_top = 20, .pad_bottom = 48, .gap = 18) {
-                    gallery_page(ui, g);
+                    if (g->page < GP_DATA) gallery_page(ui, g);
+                    else gallery_page2(ui, g);
                 }
             }
         }
