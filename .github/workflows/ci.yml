@@ -2,7 +2,8 @@
 # UBSan, ctest run (the units, the generators, a few pictures, a short fuzz run), the words' tables and the gallery's
 # coverage of the parts checked. On macOS the gallery's pictures are compared with the base's, taken afresh (a pull
 # request's merge-base, a push's previous commit): a change that alters a picture says so in its description, and the
-# difference images are kept as an artifact. (Windows is not built here yet.)
+# difference images are kept as an artifact. (Windows is not built here yet.) A job GitHub found no machine for is
+# queued again by retry.yml.
 name: ci
 on:
   push:
@@ -33,7 +34,9 @@ jobs:
       - run: python3 -I tools/coverage.py
 
   pictures:
-    runs-on: macos-26
+    # macos-15, not macos-26: GitHub's macos-26 runners are short (the job was "not acquired" twice); a job that never
+    # started is queued again by retry.yml
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
