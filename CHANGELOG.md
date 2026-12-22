@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.17.1 (2026-12-22)
+
+- The gallery's programs link on Linux: its `YB_APP` is compiled into each program, not kept in its archive (GNU ld
+  reads archives once, in order, and ybase asks for it after the gallery's archive is read). Found by the first CI run.
+
 ## 0.17.0 (2026-12-22)
 
 Needs CUI with the two-month range calendar's fix (yaibest 7cb351e).
