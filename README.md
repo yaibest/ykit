@@ -71,21 +71,25 @@ cui_label(ui, kit_tr(&kit_tr_app, TR_settings_title));
 kit_tr_fmt(buf, sizeof buf, &kit_tr_app, TR_files_count, 1, (kit_targ[]){ KIT_TN("n", 3) });
 ```
 
-The gallery (`examples/`): every part on sixteen pages, in Night and Day, with YKit's words or the gallery's, in English,
+The gallery (`examples/`): every part on eighteen pages (the Terminal and Editor pages when YKit has ybase), in Night and Day, with YKit's words or the gallery's, in English,
 Chinese, Japanese (in part) and the pseudo languages: `build/examples/ykit_gallery [tag]`. Its pages pictured headless
 (`tests/shots.c`) are what `tools/shot-diff.sh` compares before and after a change; `ykit_fuzz` drives them with
 random input (under ASan: `ykit_fuzz 20000`).
 
-Built on its own (beside a CUI checkout, `YKIT_CUI_DIR`, default `../cui`), with its tests and the pseudo languages:
+Built on its own, with its tests and the pseudo languages. Inside a ycode checkout it uses what is beside it (`../cui`,
+`../ybase`, `../libuv`...); anywhere else `tools/fetch-deps.sh` first fetches them into `build/deps` (`deps.lock`). Without
+ybase it builds and tests the rest (`YKIT_WITH_BASE`).
 
 ```sh
+tools/fetch-deps.sh        # (outside a ycode checkout)
 cmake -S . -B build && cmake --build build && ctest --test-dir build
+tools/check.sh             # everything before a push: ASan build, ctest, the words, the coverage, the rules, every picture, fuzz
 tools/shot-diff.sh base HEAD /tmp/a && tools/shot-diff.sh capture /tmp/b && tools/shot-diff.sh compare /tmp/a /tmp/b
 tools/gen-i18n.py          # after changing src/i18n/locales/ (generated: src/i18n/kit_tr_*)
 ```
 
-Names keep the prefixes they had in ycode (`kit_`, `ui_`, `yc_`). Rules for changing it are ycode's (its `CLAUDE.md`:
-the interface rules, motion, sizes); a change that alters a picture says so, a refactor keeps ycode's screenshots byte
-for byte (`tools/shot-diff.sh` there).
+Names keep the prefixes they had in ycode (`kit_`, `ui_`, `yc_`). The rules for changing it are in `CLAUDE.md`: a
+refactor keeps the gallery's pictures byte for byte (`tools/shot-diff.sh`), a change that alters one says so, and a new
+public part goes into the gallery in the same commit (`tools/coverage.py`).
 
 License: Apache-2.0 (`LICENSE`); parts translated from Winc, see `NOTICE`.

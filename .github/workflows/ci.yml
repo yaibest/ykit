@@ -1,0 +1,64 @@
+# Each push and pull request: YKit alone (its dependencies from deps.lock) built on macOS and Linux with ASan and
+# UBSan, ctest run (the units, the generators, a few pictures, a short fuzz run), the words' tables and the gallery's
+# coverage of the parts checked. On macOS the gallery's pictures are compared with the base's, taken afresh (a pull
+# request's merge-base, a push's previous commit): a change that alters a picture says so in its description, and the
+# difference images are kept as an artifact. (Windows is not built here yet.)
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake clang libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl-dev
+      - run: tools/fetch-deps.sh
+      - run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DYKIT_BUILD_EXAMPLES=OFF
+          "-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer"
+          -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined
+      - run: cmake --build build -j4
+      - run: ctest --test-dir build --output-on-failure
+      - run: python3 -I tools/gen-i18n.py --check
+      - run: sh examples/gen.sh --check
+      - run: python3 -I tools/coverage.py
+
+  pictures:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: tools/fetch-deps.sh
+      - name: the pictures now
+        run: tools/shot-diff.sh capture "$RUNNER_TEMP/after"
+      - name: the pictures at the base
+        run: |
+          base=${{ github.event.pull_request.base.sha || github.event.before }}
+          if [ "${{ github.event_name }}" = pull_request ]; then base=$(git merge-base "$base" HEAD); fi
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null || ! git show "$base:tests/shots.c" >/dev/null 2>&1; then
+            echo "no base with the gallery's pictures ($base): nothing to compare"; exit 0
+          fi
+          tools/shot-diff.sh base "$base" "$RUNNER_TEMP/before"
+      - name: compare
+        continue-on-error: ${{ github.event_name == 'push' }}   # (a push reports a change; a pull request stops on it)
+        run: |
+          [ -d "$RUNNER_TEMP/before" ] || exit 0
+          tools/shot-diff.sh compare "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" | tee "$RUNNER_TEMP/compare.txt" | tail -40
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/after/diff
+            ${{ runner.temp }}/compare.txt

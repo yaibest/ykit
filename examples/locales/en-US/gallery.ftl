@@ -294,6 +294,37 @@ g-stress-sentence = A sentence long enough to wrap several times in a narrow win
 g-stress-many = Thirty buttons
 g-stress-select = A select of 200, at the right edge
 
+## step 5's pages
+
+g-page-terminal = Terminal
+g-page-editor = Editor
+g-term-title = A terminal: colors, styles, wide characters
+g-term-paste = Paste
+g-term-select-all = Select all
+g-editor-title = The editor: a C file and a Markdown one, side by side
+g-absent-desc = This build of YKit has no ybase: run tools/fetch-deps.sh and configure again.
+
+## step 5: the parts the coverage check found missing
+
+g-look-distinct = Folders that tell same-named files apart
+g-rows-items = An item's bands (a popup's rows)
+g-ov-tip = A tooltip: shown while the pointer rests on it
+g-ov-toast-action = A toast with a button
+g-ov-toast-desc = The file was moved to the trash.
+g-ov-undo = Undo
+g-ov-cards = A floating card, a tooltip and a hover card on painted places
+g-fb-painted = Painted: a loader, a sweep over text, a fade, the glow round a shape
+g-layout-maximize = Maximize the side
+g-layout-restore = Restore
+g-layout-shown = A section that can be absent
+g-layout-show = Show the section
+g-layout-hide = Hide the section
+g-layout-sec-bots = Bots
+g-wb-lifted = A tab lifted to be dragged (and dimmed: let go here, it goes nowhere)
+g-agent-kinds = The tool kinds' marks
+g-agent-reply-actions = A reply's body and its actions
+g-agent-translate = Translate
+
 ## the gallery's own words for YKit's (kit_host: shown with "Words from: The gallery")
 
 g-host-reset = Back to default

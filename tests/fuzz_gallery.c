@@ -46,6 +46,7 @@ int main(int argc, char **argv) {
             if (rnd() % 5 == 0) kit_motion_enable(rnd() % 2 == 0);
             gallery_apply(ui, &g);
             switches++;
+            if (getenv("YKIT_FUZZ_SAY")) fprintf(stderr, "fuzz: frame %d, page %s, %s\n", f, gallery_page_slug(g.page), kit_tr_locale());
         }
         if (f % 997 == 0) {   /* the window resized, down to the smallest the gallery allows and below */
             W = frand(320, 1600);

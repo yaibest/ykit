@@ -2,6 +2,27 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.17.0 (2026-12-22)
+
+Needs CUI with the two-month range calendar's fix (yaibest 7cb351e).
+
+- Built on its own with the terminal and the editor: `cmake/deps.cmake` takes CUI, ybase and the C libraries from
+  beside YKit (inside a ycode checkout) or from `build/deps` (`tools/fetch-deps.sh`, `deps.lock`); `YKIT_WITH_BASE`
+  off builds the rest. (`YKIT_CUI_DIR` is gone: `YKIT_THIRD_PARTY`.)
+- The gallery's Terminal page (`ykit_term` fed fixed bytes: colors, styles, wide characters, the 256 colors) and Editor
+  page (`ykit_editor` with two made-up files through the gallery's `kit_editor_host`); a page that says so when YKit was
+  built without them. 258 pictures, about 35 s in Release.
+- `tools/coverage.py`: every function of the parts' headers is used in the gallery or the tests (called, as a callback
+  or through its macro); what is not a part is listed with why. The gallery now shows the 20 parts it lacked (a
+  floating card, a body alone, a reply's actions, a toast with a button, tooltips and a hover card, the image viewer,
+  items' bands, the painted sweep, fade, loader and glow, a lifted tab, the tree's guides, a section that hides, a split
+  maximized, the tool kinds' marks, `kit_actions`, `kit_distinct_folder`).
+- `tools/check.sh` (everything before a push), `CLAUDE.md` (the rules), `.github/workflows/ci.yml` (macOS and Linux;
+  the pictures compared with the base's on macOS).
+- Fixed: `kit_card_body`'s selection and markdown took fixed ids (`"sel"`, `"md"`): two bodies in one frame shared
+  them. They are under the body's id now. (`ykit_fuzz` found it, as it found CUI's calendar.)
+- Fixed: `ykit/editor_host.h` used `yb_link` without its header.
+
 ## 0.16.0 (2026-12-22)
 
 Needs CUI with `cui_paint_rtl` (yaibest's CUI, 2026-12-22).

@@ -94,6 +94,7 @@ static void page_data(cui_ctx *ui, gallery *g) {
                 kit_picture(ui, g->picture, 48, 32, 4);
             }
         }
+        if (g->picture) cui_box(ui, .width = CUI_FILL, .height = CUI_PX(160)) { kit_image_view(ui, "g-iv", g->picture, 64, 40, &g->iv); }
     }
     BOX(ui, G(data_files)) {
         if (!g->fb_path[0]) snprintf(g->fb_path, sizeof g->fb_path, "/demo");
@@ -135,14 +136,19 @@ static void sec_tools(cui_ctx *ui, void *user) {
 
 static void page_layout(cui_ctx *ui, gallery *g) {
     BOX(ui, G(layout_split)) {
-        if (kit_button(ui, "g-split-toggle", g->split_open ? G(layout_close) : G(layout_open), KIT_BUTTON_NEUTRAL, true))
-            g->split_open = !g->split_open;
+        cui_row(ui, .gap = 8) {
+            if (kit_button(ui, "g-split-toggle", g->split_open ? G(layout_close) : G(layout_open), KIT_BUTTON_NEUTRAL, true))
+                g->split_open = !g->split_open;
+            if (kit_button(ui, "g-split-max", g->split_max ? G(layout_restore) : G(layout_maximize), KIT_BUTTON_NEUTRAL, true))
+                g->split_max = !g->split_max;
+        }
         float k = kit_fold_progress(ui, "g-split-k", g->split_open);
+        float kmax = kit_ease_progress(ui, "g-split-kmax", g->split_max);   /* (220 ms; the other part fades: kit_squeeze_opacity) */
         kit_split_info info;
         cui_rect at = cui_get_rect(ui, cui_make_id(ui, "g-split"));
         kit_split_begin(ui, &(kit_split_opts){ .box = { .id = "g-split", .width = CUI_FILL, .height = CUI_PX(180), .radius = 6, .border = 1 },
                                                .sized_first = true, .total = at.w > 0 ? at.w : 600, .size = g->split_w > 0 ? g->split_w : 200,
-                                               .k = k, .div = KIT_DIV_GRIP, .div_id = "g-split-div", .drag = &g->split_w,
+                                               .k = k, .kmax = kmax, .div = KIT_DIV_GRIP, .div_id = "g-split-div", .drag = &g->split_w,
                                                .drag_from = g->split_w > 0 ? g->split_w : 200, .drag_min = 120, .drag_max = 360,
                                                .side = { .id = "g-split-side", .bg = kit_c(kit_pal()->sidebar_bg) }, .other_fill = true },
                         &info);
@@ -151,10 +157,24 @@ static void page_layout(cui_ctx *ui, gallery *g) {
             kit_split_part_end(ui);
         }
         if (kit_split_part(ui, 1)) {
-            cui_column(ui, .width = CUI_FILL, .pad = 12) { kit_text(ui, G(layout_rest), .tone = KIT_TONE_MUTED, .fill = true); }
+            cui_column(ui, .width = CUI_FILL, .pad = 12, .opacity = kmax > 0 ? kit_squeeze_opacity(kmax) + 0.001f : 0) {
+                kit_text(ui, G(layout_rest), .tone = KIT_TONE_MUTED, .fill = true);
+            }
             kit_split_part_end(ui);
         }
         kit_split_end(ui);
+    }
+    BOX(ui, G(layout_shown)) {   /* a section that may be absent: it folds away whole, header and body, and back */
+        if (kit_button(ui, "g-sec-hide", g->sec_hidden ? G(layout_show) : G(layout_hide), KIT_BUTTON_NEUTRAL, true)) g->sec_hidden = !g->sec_hidden;
+        kit_stack_section s = { .look = KIT_SEC_TITLE, .title = G(layout_sec_bots), .height = KIT_SEC_OWN, .h = 40, .shown_id = "g-sec-shown",
+                                .hidden = g->sec_hidden, .gap_after = 8 };
+        if (kit_stack_section_shown_begin(ui, &s)) {
+            if (kit_stack_section_begin(ui, &s)) {
+                cui_box(ui, .pad_x = 18) { kit_text(ui, G(layout_sec_rest), .tone = KIT_TONE_MUTED); }
+                kit_stack_section_end(ui);
+            }
+            kit_stack_section_shown_end(ui, &s);
+        }
     }
     BOX(ui, G(layout_stack)) {
         cui_column(ui, .width = CUI_FILL, .height = CUI_PX(300), .radius = 6, .border = 1, .clip = true) {
@@ -234,6 +254,25 @@ static void paint_handle(cui_ctx *ui, cui_rect r, void *user) {
     kit_dock_handle_paint(ui, &h);
 }
 
+static void paint_typing_row(cui_ctx *ui, cui_rect r, void *user) {   /* a new file's name being typed: the guides, its place */
+    (void)user;
+    const kit_palette *p = kit_pal();
+    kit_tree_guides(ui, r, 2);
+    kit_icon_open_file(ui, kit_tree_icon_x(r, 2) + 7, r.y + r.h / 2, kit_c(p->text_muted));
+    float x = kit_tree_label_x(r, 2);
+    cui_draw_rect_border(ui, (cui_rect){ x - 4, r.y + 2, 180, r.h - 4 }, CUI_CORNERS(4), (cui_color){ 0, 0, 0, 0 }, kit_c(p->accent), 1);
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ x, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) }, kit_c(p->text), "new-file.c", -1);
+}
+
+static void paint_lifted(cui_ctx *ui, cui_rect r, void *user) {   /* a tab being dragged, raised at the pointer; and dimmed: nowhere */
+    tab_paint *t = user;
+    t->t.name = t->name;
+    t->t.folder = t->folder;
+    t->t.icon = tab_icon;
+    kit_tab_lift_paint(ui, (cui_rect){ r.x + 8, r.y + 4, t->w, KIT_TAB_HEIGHT }, &t->t, false);
+    kit_tab_lift_paint(ui, (cui_rect){ r.x + 24 + t->w, r.y + 4, t->w, KIT_TAB_HEIGHT }, &t->t, true);
+}
+
 static void page_workbench(cui_ctx *ui, gallery *g) {
     BOX(ui, G(wb_tree)) {   /* 300 rows: only those in view are built (cui_virtual_list) */
         int first = 0, last = -1;
@@ -259,6 +298,7 @@ static void page_workbench(cui_ctx *ui, gallery *g) {
                 cui_pop_id(ui);
             }
         }
+        kit_painted(ui, "g-typing-row", CUI_FILL, CUI_PX(KIT_TREE_ROW), paint_typing_row, NULL, 0);
     }
     BOX(ui, G(wb_tabs)) {
         cui_box(ui, .width = CUI_FILL, .height = CUI_PX(KIT_TAB_HEIGHT), .scroll_x = true, .dir = CUI_ROW) {
@@ -275,10 +315,24 @@ static void page_workbench(cui_ctx *ui, gallery *g) {
                 t.t.trail = 2;
                 float w = kit_tab_width(ui, t.name) + (t.folder[0] ? 40 : 0);
                 cui_push_id_int(ui, i);
+                cui_rect last = cui_get_rect(ui, cui_make_id(ui, "g-tab"));   /* (its close button hovered: from last frame's place) */
+                if (last.w > 0) {
+                    cui_rect close = kit_tab_close_rect((cui_rect){ last.x, last.y, last.w - t.t.trail, last.h }, t.t.trail);
+                    cui_vec2 m = cui_mouse_pos(ui);
+                    t.t.hovered = kit_hovering(ui, "g-tab");
+                    t.t.close_hovered = t.t.hovered && m.x >= close.x && m.x < close.x + close.w && m.y >= close.y && m.y < close.y + close.h;
+                }
                 kit_painted(ui, "g-tab", CUI_PX(w), CUI_PX(KIT_TAB_HEIGHT), paint_tab, &t, sizeof t);
                 cui_pop_id(ui);
             }
         }
+    }
+    BOX(ui, G(wb_lifted)) {
+        tab_paint t;
+        memset(&t, 0, sizeof t);
+        snprintf(t.name, sizeof t.name, "gallery_ui.c");
+        t.w = kit_tab_width(ui, t.name);
+        kit_painted(ui, "g-lifted", CUI_FILL, CUI_PX(KIT_TAB_HEIGHT + 8), paint_lifted, &t, sizeof t);
     }
     BOX(ui, G(wb_handle)) { kit_painted(ui, "g-handle", CUI_PX(9 * KIT_HANDLE_STEP + 80), CUI_PX(28), paint_handle, NULL, 0); }
     (void)g;
@@ -304,6 +358,11 @@ static void tool_row(cui_ctx *ui, int i, int kind, int mark, const char *verb, c
 
 static void card_actions(cui_ctx *ui, void *u) { (void)u; kit_link(ui, "g-card-reply", G(agent_reply)); }
 
+static void paint_kinds(cui_ctx *ui, cui_rect r, void *user) {   /* each tool kind's mark */
+    (void)user;
+    for (int k = 0; k < KIT_TK_COUNT; k++) kit_tool_icon(ui, k, r.x + 12 + (float)k * 30, r.y + r.h / 2, kit_c(kit_pal()->text_muted));
+}
+
 static void composer_tools(cui_ctx *ui, void *user) {
     gallery *g = user;
     if (kit_chip_menu_begin(ui, "g-chip", &(kit_chip_opts){ .label = G(chip_agent), .brand = "demo", .chevron = true }, 220, NULL)) {
@@ -323,6 +382,18 @@ static void page_agent(cui_ctx *ui, gallery *g) {
         tool_row(ui, 5, KIT_TK_AGENT, 1, G(agent_sub), G(agent_sub_what), "3 \xc2\xb7 2m 10s", true);
         tool_row(ui, 6, -1, 5, G(agent_waiting), G(agent_waiting_what), NULL, false);
         tool_row(ui, 7, -1, 4, G(agent_thought), "", "8s", false);
+    }
+    BOX(ui, G(agent_kinds)) { kit_painted(ui, "g-kinds", CUI_PX(KIT_TK_COUNT * 30 + 8), CUI_PX(24), paint_kinds, NULL, 0); }
+    BOX(ui, G(agent_reply_actions)) {
+        const char *reply = G(agent_card_body);
+        const char *link = NULL;
+        if (kit_card_body(ui, "g-body", reply, strlen(reply), g->body_open, NULL, NULL, &link)) {   /* (a body alone, folded) */
+            if (kit_link(ui, "g-body-fold", g->body_open ? G(agent_less) : G(agent_more))) g->body_open = !g->body_open;
+        }
+        cui_row(ui, .gap = 6, .align = CUI_ALIGN_CENTER) {
+            kit_reply_actions(ui, "g-reply", reply, KIT_TR_NONE, G(agent_translate));
+            kit_copy_action(ui, "g-copy-action", reply);
+        }
     }
     BOX(ui, G(agent_card)) {
         kit_card_fact head[3] = { { G(agent_fact_done), KIT_TONE_ADDED, false }, { "haiku", KIT_TONE_MUTED, true }, { "2m 10s", KIT_TONE_DIM, false } };

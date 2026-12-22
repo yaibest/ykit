@@ -61,8 +61,12 @@ base() {
     git -C "$ROOT" worktree add -q --detach "$wt" "$ref" || return 1
     # (the worktree builds against the same CUI as this checkout: YKIT_CUI_DIR)
     local rc=0
-    (cd "$wt" && YKIT_CUI_DIR_ARG="-DYKIT_CUI_DIR=$(cd "$ROOT/../cui" && pwd)" &&
-        cmake -S . -B "$wt/build" -DCMAKE_BUILD_TYPE=Release -DYKIT_BUILD_EXAMPLES=OFF -DYKIT_BUILD_TESTS=ON "$YKIT_CUI_DIR_ARG" \
+    # (its dependencies: this checkout's, as cmake/deps.cmake found them here; YKIT_CUI_DIR for a commit before 0.17)
+    local tp
+    tp=$(sed -n 's/^YKIT_THIRD_PARTY:PATH=//p' "${TMPDIR:-/tmp}/ykit-shots-build/CMakeCache.txt" 2>/dev/null)
+    [ -n "$tp" ] || tp=$( [ -f "$ROOT/../cui/CMakeLists.txt" ] && cd "$ROOT/.." && pwd || echo "$ROOT/build/deps/third_party")
+    (cd "$wt" &&
+        cmake -S . -B "$wt/build" -DCMAKE_BUILD_TYPE=Release -DYKIT_BUILD_EXAMPLES=OFF -DYKIT_BUILD_TESTS=ON "-DYKIT_THIRD_PARTY=$tp" "-DYKIT_CUI_DIR=$tp/cui" \
             > "$wt/build.log" 2>&1 && cmake --build "$wt/build" -j8 --target ykit_shots >> "$wt/build.log" 2>&1) || rc=1
     if [ $rc = 0 ]; then
         rm -rf "$out" && mkdir -p "$out"

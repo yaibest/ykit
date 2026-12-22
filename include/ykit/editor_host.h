@@ -8,6 +8,7 @@
 #include "syntax/syntax.h"
 #include "syntax/lint.h"
 #include "syntax/langset.h"
+#include "syntax/suggest.h"   /* yb_link (link_at) */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

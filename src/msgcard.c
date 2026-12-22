@@ -27,11 +27,13 @@ bool kit_card_body(cui_ctx *ui, const char *id, const char *text, size_t n, bool
                                      * 1400 px too tall for a frame, and a conversation held at its end showed nothing) */
     float h = content < cap ? content : cap;
     cui_scroll(ui, .id = id, .width = CUI_FILL, .height = CUI_PX(h)) {
+        cui_push_id(ui, id);   /* (the selection's and the markdown's ids under the body's: two bodies in one frame) */
         cui_selectable(ui, "sel") {
             cui_markdown_result r = cui_markdown(ui, "md", body, .size = KIT_FONT, .color = kit_c(kit_pal()->text), .code_block = code_block,
                                                  .code_block_user = code_user);
             if (r.link && link) *link = r.link;
         }
+        cui_pop_id(ui);
     }
     return si.content_h > KIT_CARD_BODY_SHUT + 1 || open;
 }

@@ -1,6 +1,7 @@
 # ykit: components, looks and layout parts over CUI (https://github.com/yaibest/ykit). C99; needs a target "cui"
-# (CUI's) from the parent project. add_subdirectory(third_party/ykit) and link ykit. Built on its own (its tests), it
-# adds the CUI beside it (YKIT_CUI_DIR, ../cui).
+# (CUI's) from the parent project. add_subdirectory(third_party/ykit) and link ykit. Built on its own (its tests and the
+# gallery), cmake/deps.cmake adds CUI, and ybase for the terminal and the editor, from beside it (inside a ycode
+# checkout) or from build/deps (tools/fetch-deps.sh).
 cmake_minimum_required(VERSION 3.16)
 project(ykit C)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
@@ -13,11 +14,8 @@ option(YKIT_BUILD_EXAMPLES "Build the gallery (examples/)" ${YKIT_IS_TOP_LEVEL})
 # en-XA and ar-XB (ykit/i18n.h): testing languages, never in a program's release
 option(YKIT_PSEUDO_LOCALES "Add the pseudo languages" ${YKIT_IS_TOP_LEVEL})
 if(NOT TARGET cui)
-    set(YKIT_CUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../cui" CACHE PATH "CUI's source, when YKit is built on its own")
-    if(YKIT_IS_TOP_LEVEL AND EXISTS "${YKIT_CUI_DIR}/CMakeLists.txt")
-        set(CUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-        set(CUI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-        add_subdirectory("${YKIT_CUI_DIR}" cui)
+    if(YKIT_IS_TOP_LEVEL)
+        include(cmake/deps.cmake)
     else()
         message(FATAL_ERROR "ykit: add CUI first (a target named cui)")
     endif()

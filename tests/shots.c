@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L   /* (nanosleep) */
 /* The gallery's pages pictured headless with CUI's software renderer (docs: ycode's docs/design/libs/ykit-gallery.md
  * KG4): every page in Night and Day, with YKit's words and the gallery's, at two sizes, in English; every page in the
  * other languages (Chinese, Japanese and the pseudo ones) once; the open states (menus, dialogs, popovers, the
@@ -22,6 +23,13 @@ static int written, failed;
 
 static double now_ms(void) { return (double)clock() * 1000.0 / CLOCKS_PER_SEC; }
 
+#ifdef _WIN32
+#include <windows.h>
+static void nap_ms(int ms) { Sleep((DWORD)ms); }
+#else
+static void nap_ms(int ms) { struct timespec t = { 0, ms * 1000000L }; nanosleep(&t, NULL); }
+#endif
+
 static void shoot(const char *name, int page, bool dark, bool own_host, const char *lang, float w, float h, int open) {
     if (filter && !strstr(name, filter)) return;
     double t0 = now_ms();
@@ -42,6 +50,8 @@ static void shoot(const char *name, int page, bool dark, bool own_host, const ch
         cui_begin_frame(ui, 1.0f / 60.0f);
         gallery_frame(ui, &g);
         cui_end_frame(ui);
+        /* the editor's analysis (folds, guides) is a thread's: on its page, time for it between frames */
+        if (page == GP_EDITOR && f < 10) nap_ms(30);
     }
     const cui_draw_data *dd = cui_get_draw_data(ui);
     int pw = dd->width_px, ph = dd->height_px, vertices = dd->vertex_count;
@@ -54,6 +64,7 @@ static void shoot(const char *name, int page, bool dark, bool own_host, const ch
         ok = cui_write_png(path, px, pw, ph, pw * 4);
     }
     free(px);
+    gallery_teardown(&g);
     cui_destroy(ui);
     cui_sw_destroy(sw);
     if (ok) written++; else failed++;

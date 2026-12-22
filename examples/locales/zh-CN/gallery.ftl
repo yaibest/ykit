@@ -288,6 +288,37 @@ g-stress-sentence = 一句足够长的话，在窄窗口里会折好几行，所
 g-stress-many = 三十个按钮
 g-stress-select = 200 项的选择，在右边缘
 
+## step 5's pages
+
+g-page-terminal = 终端
+g-page-editor = 编辑器
+g-term-title = 终端：颜色、样式、宽字符
+g-term-paste = 粘贴
+g-term-select-all = 全选
+g-editor-title = 编辑器：一个 C 文件和一个 Markdown 文件并排
+g-absent-desc = 这个 YKit 构建里没有 ybase：运行 tools/fetch-deps.sh 再重新配置。
+
+## step 5: the parts the coverage check found missing
+
+g-look-distinct = 区分同名文件的文件夹
+g-rows-items = 条目的底色（弹层里的行）
+g-ov-tip = 提示：指针停在上面时出现
+g-ov-toast-action = 带按钮的提示
+g-ov-toast-desc = 文件已移到废纸篓。
+g-ov-undo = 撤销
+g-ov-cards = 浮动卡片，以及画出来的地方上的提示和悬停卡片
+g-fb-painted = 画出来的：加载指示、扫过文字的光、渐隐、图形边上的光
+g-layout-maximize = 最大化侧边
+g-layout-restore = 还原
+g-layout-shown = 可能不出现的区块
+g-layout-show = 显示这个区块
+g-layout-hide = 隐藏这个区块
+g-layout-sec-bots = Bots
+g-wb-lifted = 被拖起来的标签（变暗：在这里放开不会去任何地方）
+g-agent-kinds = 各种工具的标记
+g-agent-reply-actions = 回复的正文和操作
+g-agent-translate = 翻译
+
 ## the gallery's own words for YKit's
 
 g-host-reset = 回到默认

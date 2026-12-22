@@ -163,6 +163,7 @@ static void paint_icons(cui_ctx *ui, cui_rect r, void *user) {
     kit_icon_history(ui, AT(i), c); i++;
     kit_icon_filter(ui, AT(i), c); i++;
     kit_icon_terminal(ui, AT(i), c); i++;
+    kit_icon_word_bracket(ui, AT(i), 18, c); i++;
 #undef AT
 }
 
@@ -207,6 +208,15 @@ static void page_look(cui_ctx *ui, gallery *g) {
             cui_pop_id(ui);
         }
     }
+    DEMO(ui, G(look_distinct)) {   /* the folders that tell same-named files apart (a tab's second name) */
+        static const char *const paths[3] = { "src/ui/main.c", "src/core/main.c", "tests/main.c" };
+        for (int i = 0; i < 3; i++) {
+            const char *others[2] = { paths[(i + 1) % 3], paths[(i + 2) % 3] };
+            char folder[64];
+            kit_distinct_folder(paths[i], others, 2, folder, sizeof folder);
+            pair(ui, paths[i], folder);
+        }
+    }
     DEMO(ui, G(look_baseline)) { kit_painted(ui, "g-baseline", CUI_PX(260), CUI_PX(22 + 26 + 32 + 16), paint_baseline, NULL, 0); }
 }
 
@@ -219,6 +229,21 @@ static void paint_row(cui_ctx *ui, cui_rect r, void *user) {
     kit_row_band(ui, r, w->selected, w->focused, w->hovered);
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x + 22 + w->indent, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) },
                   kit_c(kit_pal()->text), w->text, -1);
+}
+
+static void paint_items(cui_ctx *ui, cui_rect r, void *user) {   /* kit_item_band: rows in a popup (kit_item_color their tint) */
+    (void)user;
+    const kit_palette *p = kit_pal();
+    cui_draw_rect(ui, r, CUI_CORNERS(8), kit_c(p->popup_bg));
+    static const bool sel[3] = { false, true, true }, foc[3] = { true, true, false }, hov[3] = { true, false, false };
+    for (int i = 0; i < 3; i++) {
+        cui_rect row = { r.x + 4, r.y + 4 + (float)i * 26, r.w - 8, 26 };
+        kit_item_band(ui, row, sel[i], foc[i], hov[i]);
+        kit_color c = kit_item_color(sel[i], foc[i], hov[i]);
+        cui_draw_rect(ui, (cui_rect){ row.x + row.w - 22, row.y + 8, 10, 10 }, CUI_CORNERS(2), kit_c(c.a > 0 ? (kit_color){ c.r, c.g, c.b, 1 } : p->text_dim));
+        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ row.x + 10, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, row.y, row.h) }, kit_c(p->text),
+                      i == 0 ? G(row_hovered) : i == 1 ? G(row_selected) : G(row_unfocused), -1);
+    }
 }
 
 static void row(cui_ctx *ui, const char *id, const char *text, bool selected, bool focused, bool hovered, float indent) {
@@ -257,6 +282,7 @@ static void page_rows(cui_ctx *ui, gallery *g) {
         row(ui, "g-s2", G(row_selected), true, true, false, 0);
         row(ui, "g-s3", G(row_unfocused), true, false, false, 0);
     }
+    DEMO(ui, G(rows_items)) { kit_painted(ui, "g-items", CUI_PX(320), CUI_PX(3 * 26 + 8), paint_items, NULL, 0); }
 }
 
 /* ---- Fields ---- */
@@ -296,6 +322,7 @@ static void page_buttons(cui_ctx *ui, gallery *g) {
         cui_row(ui, .gap = 8, .wrap = true) {
             kit_button(ui, "g-d0", G(btn_disabled), KIT_BUTTON_TINTED, false);
             kit_button(ui, "g-d3", G(btn_disabled), KIT_BUTTON_PRIMARY, false);
+            kit_button_ex(ui, "g-tipped", G(btn_neutral), KIT_BUTTON_NEUTRAL, true, G(ov_tip));   /* (with a tooltip) */
         }
     }
     DEMO(ui, G(buttons_tools)) {
@@ -458,6 +485,12 @@ static void page_menus(cui_ctx *ui, gallery *g) {
 
 /* ---- Overlays ---- */
 
+static void paint_card(cui_ctx *ui, cui_rect r, void *user) {   /* kit_card: a floating card's look, at full strength and fading */
+    (void)user;
+    kit_card(ui, (cui_rect){ r.x + 16, r.y + 16, 160, 64 }, 8, 1);
+    kit_card(ui, (cui_rect){ r.x + 216, r.y + 16, 160, 64 }, 8, 0.5f);
+}
+
 static void page_overlays(cui_ctx *ui, gallery *g) {
     if (opening(g, GO_DIALOG)) g->dialog = true;
     if (opening(g, GO_LONG_DIALOG)) g->long_dialog = true;
@@ -479,7 +512,18 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
             if (kit_button(ui, "g-t0", G(ov_toast_info), KIT_BUTTON_NEUTRAL, true)) kit_toast(ui, G(ov_toast_info), 0);
             if (kit_button(ui, "g-t1", G(ov_toast_ok), KIT_BUTTON_NEUTRAL, true)) kit_toast(ui, G(ov_toast_ok), 1);
             if (kit_button(ui, "g-t2", G(ov_toast_bad), KIT_BUTTON_NEUTRAL, true)) kit_toast(ui, G(ov_toast_bad), 2);
+            kit_tooltip(ui, G(ov_tip), 0);   /* (on the part before it, while the pointer rests there) */
+            if (kit_button(ui, "g-t3", G(ov_toast_action), KIT_BUTTON_NEUTRAL, true))
+                g->toast = kit_toast_action(ui, G(ov_toast_info), G(ov_toast_desc), G(ov_undo), 6);
         }
+        if (g->toast && kit_toast_clicked(ui, g->toast)) { kit_toast_dismiss(ui, g->toast); g->toast = 0; }
+    }
+    DEMO(ui, G(ov_cards)) {
+        cui_canvas_result r = kit_painted(ui, "g-card", CUI_FILL, CUI_PX(96), paint_card, NULL, 0);
+        cui_rect hot = { r.rect.x + 16, r.rect.y + 16, 160, 64 };
+        kit_tooltip_rect(ui, G(ov_tip), 0, hot);
+        cui_rect card_at = { hot.x + 200, hot.y, 160, 64 };
+        kit_hover_card_rect(ui, "g-hover-card", card_at, 240) { kit_text(ui, G(ov_popover_text), .fill = true); }
     }
     kit_dialog(ui, G(ov_dialog_title), &g->dialog, .width = 400, .description = G(ov_dialog_desc)) {
         kit_dialog_footer(ui) {
@@ -502,12 +546,36 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
         cui_column(ui, .width = CUI_FILL, .pad = 24, .gap = 12) {
             kit_title(ui, G(ov_modal_title));
             kit_text(ui, G(ov_popover_text), .fill = true, .tone = KIT_TONE_MUTED);
-            if (kit_button(ui, "g-m-close", G(ov_close), KIT_BUTTON_PRIMARY, true)) g->modal = false;
+            kit_actions(ui, false) {   /* a body's buttons: a row at the right here, a dialog's footer in a dialog */
+                if (kit_button(ui, "g-m-close", G(ov_close), KIT_BUTTON_PRIMARY, true)) g->modal = false;
+            }
         }
     }
 }
 
 /* ---- Feedback ---- */
+
+static void sweep_text(cui_ctx *ui, cui_color c, void *u) {
+    const cui_rect *line = u;
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ line->x + 40, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, line->y, line->h) }, c, G(fb_shimmer), -1);
+}
+
+static void paint_feedback(cui_ctx *ui, cui_rect r, void *user) {
+    (void)user;
+    const kit_palette *p = kit_pal();
+    double now = cui_time(ui);
+    kit_paint_loader(ui, (cui_rect){ r.x + 4, r.y + 6, 20, 16 }, KIT_LOADER_ORBIT, kit_c(p->accent), now);
+    cui_rect line = { r.x, r.y, 300, 28 };
+    kit_paint_sweep(ui, line, line.x + 40, 160, KIT_FONT, now, sweep_text, &line);
+    cui_rect fade = { r.x, r.y + 36, 220, 24 };   /* text too long for its place, fading into what it sits on */
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ fade.x + 4, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, fade.y, fade.h) }, kit_c(p->text),
+                  G(stress_sentence), -1);
+    kit_paint_fade_edge(ui, fade, fade.x + fade.w, 40, p->group_bg);
+    cui_draw_rect(ui, (cui_rect){ fade.x + fade.w, fade.y, r.w - fade.w, fade.h }, CUI_CORNERS(0), kit_c(p->group_bg));
+    cui_rect tile = { r.x + 340, r.y + 4, 120, 56 };
+    cui_draw_rect(ui, tile, CUI_CORNERS(10), kit_c(p->popup_bg));
+    kit_glow_paint(ui, tile, 10, &(kit_glow_look){ .k = 1, .t = now });
+}
 
 static void page_feedback(cui_ctx *ui, gallery *g) {
     DEMO(ui, G(fb_loaders)) {
@@ -534,6 +602,7 @@ static void page_feedback(cui_ctx *ui, gallery *g) {
             cui_box(ui, .width = CUI_FILL, .pad = 16, .radius = 8, .border = 1) { kit_text(ui, G(fb_glow)); }
         }
     }
+    DEMO(ui, G(fb_painted)) { kit_painted(ui, "g-fb-paint", CUI_FILL, CUI_PX(64), paint_feedback, NULL, 0); }
     DEMO(ui, G(fb_alerts)) {
         kit_alert(ui, G(fb_warning), G(fb_warning_desc), KIT_TONE_WARNING);
         kit_alert(ui, G(fb_error), G(fb_error_desc), KIT_TONE_ERROR);

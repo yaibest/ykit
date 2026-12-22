@@ -4,6 +4,12 @@
 #include <ykit/look.h>
 #include <ykit/kit.h>
 #include <ykit/theme.h>
+#ifdef GALLERY_TERM
+#include <ykit/term.h>
+#endif
+#ifdef GALLERY_EDITOR
+#include <ykit/editor.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 
@@ -11,16 +17,17 @@ extern const kit_tr_pack kit_tr_pack_gallery[];   /* (gallery_pack.c, examples/k
 extern const int kit_tr_pack_gallery_count;
 
 static const char *const slugs[GP_COUNT] = { "language", "look", "rows", "fields", "buttons", "controls", "settings", "menus",
-                                             "overlays", "feedback", "charts", "data", "layout", "workbench", "agent", "stress" };
+                                             "overlays", "feedback", "charts", "data", "layout", "workbench", "agent", "stress", "terminal",
+                                             "editor" };
 static const int page_words[GP_COUNT] = { GT_page_language, GT_page_look, GT_page_rows, GT_page_fields, GT_page_buttons,
                                           GT_page_controls, GT_page_settings, GT_page_menus, GT_page_overlays, GT_page_feedback,
                                           GT_page_charts, GT_page_data, GT_page_layout, GT_page_workbench, GT_page_agent,
-                                          GT_page_stress };
+                                          GT_page_stress, GT_page_terminal, GT_page_editor };
 static const char *const page_icons[GP_COUNT] = { CUI_ICON_GLOBE, CUI_ICON_PALETTE, CUI_ICON_LIST, CUI_ICON_TYPE,
                                                   CUI_ICON_SQUARE_CHECK, CUI_ICON_SLIDERS_HORIZONTAL, CUI_ICON_SETTINGS,
                                                   CUI_ICON_MENU, CUI_ICON_LAYERS, CUI_ICON_BELL, CUI_ICON_CHART_BAR,
                                                   CUI_ICON_DATABASE, CUI_ICON_PANEL_LEFT, CUI_ICON_FOLDER_OPEN, CUI_ICON_SPARKLES,
-                                                  CUI_ICON_ZAP };
+                                                  CUI_ICON_ZAP, CUI_ICON_SQUARE_TERMINAL, CUI_ICON_CODE };
 
 const char *gallery_page_slug(int page) { return page >= 0 && page < GP_COUNT ? slugs[page] : ""; }
 
@@ -121,6 +128,16 @@ void gallery_setup(cui_ctx *ui, gallery *g) {
     kit_motion_enable(true);
     kit_look_install(ui);
     cjk_fallback(ui);
+#ifdef GALLERY_EDITOR
+    gallery_editor_install();
+#endif
+#ifdef GALLERY_TERM
+#ifdef GALLERY_EDITOR
+    kit_term_install(ui, kit_editor_input);   /* (the editor first, when it has the keyboard) */
+#else
+    kit_term_install(ui, NULL);
+#endif
+#endif
     unsigned char px[64 * 40 * 4];   /* a made-up picture: a gradient with a ring */
     for (int y = 0; y < 40; y++)
         for (int x = 0; x < 64; x++) {
@@ -204,7 +221,8 @@ void gallery_frame(cui_ctx *ui, gallery *g) {
             cui_scroll(ui, .id = "g-main", .width = CUI_FILL, .height = CUI_FILL) {
                 cui_column(ui, .width = CUI_FILL, .max_width = 880, .pad_x = 28, .pad_top = 20, .pad_bottom = 48, .gap = 18) {
                     if (g->page < GP_DATA) gallery_page(ui, g);
-                    else gallery_page2(ui, g);
+                    else if (g->page < GP_TERMINAL) gallery_page2(ui, g);
+                    else gallery_page3(ui, g);
                 }
             }
         }
