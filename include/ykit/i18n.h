@@ -19,11 +19,11 @@
  * down gives it (a pack, the catalog's own table of that language, en-US), and the id itself when none has it.
  *
  * Looking up is an array index; a message with only $platform in it is formatted once per table and kept. Nothing
- * allocates per frame. UI thread only. */
+ * allocates per frame. UI thread only. No CUI in this header: a program's part without a window (a tray in its own
+ * process) may use it. */
 #ifndef KIT_I18N_H
 #define KIT_I18N_H
 
-#include <cui/cui.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -102,7 +102,8 @@ bool kit_tr_add_pack(const kit_tr_catalog *c, const kit_tr_pack *p);
 
 /* CUI's own words (calendars, a Markdown <details>, a diff's folded rows, the file browser) in the language in use,
  * from YKit's catalog: call it each frame for each context (cheap; the table is rebuilt only after a change). */
-void kit_tr_cui_strings(cui_ctx *ui);
+struct cui_ctx;
+void kit_tr_cui_strings(struct cui_ctx *ui);
 const char *kit_tr_month_short(int m);                 /* m 0..11 (wrapped): "Jan", "1月" */
 extern const kit_tr_catalog kit_tr_kit;                /* YKit's own: for kit_tr_add_pack and kit_tr_lang_of */
 

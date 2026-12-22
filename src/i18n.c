@@ -309,7 +309,7 @@ const char *kit_tr_month_short(int m) {
     return kit_tr(&kit_tr_kit, M[((m % 12) + 12) % 12]);
 }
 
-void kit_tr_cui_strings(cui_ctx *ui) {
+void kit_tr_cui_strings(struct cui_ctx *ui) {
     static cui_strings t;
     static unsigned built;   /* epoch + 1 of t (a message's text stays while the language and the packs do: the pointers stay good) */
     if (built != epoch + 1) {

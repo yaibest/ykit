@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.14.1 (2026-12-22)
+
+- `ykit/i18n.h` includes no CUI (`kit_tr_cui_strings` takes a `struct cui_ctx *`): a part of a program without a
+  window (ycode's tray, in its resident process) may use the catalogs.
+- The generated tables include `<ykit/i18n.h>` (were `"ykit/i18n.h"`).
+- `kit_host.count`: a host may word some kinds only; one it writes nothing for is YKit's ("3 waiting").
+
 ## 0.14.0 (2026-12-22)
 
 The languages are the program's (0.13.0 had one list for all, YKit's): which there are and which is in use.

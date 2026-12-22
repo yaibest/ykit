@@ -8,6 +8,8 @@
 #include "ykit/theme.h"
 #include "i18n/test_tr_ids.h"
 
+void kit__count(char *out, size_t cap, int kind, int n);   /* (YKit's own: src/kit_internal.h) */
+
 #include <cui/cui_render.h>
 #ifndef KIT_TR_PSEUDO
 #define KIT_TR_PSEUDO 0   /* (YKit built without YKIT_PSEUDO_LOCALES) */
@@ -235,6 +237,21 @@ static void kit_words(void) {
     SAME(kit_tr_month_short(2), "3月");
 }
 
+static void host_count(char *out, size_t cap, int kind, int n) { if (kind == 2) kit_tr_fmt(out, cap, &kit_tr_test, T_files, 1, (kit_targ[]){ KIT_TN("n", n) }); }
+
+static void host_words(void) {   /* a host's words for some kinds, YKit's for the rest (ykit/stack.h's counts) */
+    kit_tr_set_locale("en-US");
+    kit_set_host(&(kit_host){ .count = host_count });
+    char n[48];
+    kit__count(n, sizeof n, 2, 3);
+    SAME(n, "3 files");
+    kit__count(n, sizeof n, 0, 3);
+    SAME(n, "3 waiting");
+    kit_set_host(&(kit_host){ 0 });
+    kit__count(n, sizeof n, 1, 2);
+    SAME(n, "2 to review");
+}
+
 static void cui_words(void) {
     cui_sw_renderer *sw = cui_sw_create();
     cui_ctx *ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -301,6 +318,7 @@ int main(void) {
     languages();
     pseudo();
     kit_words();
+    host_words();
     cui_words();
     packs();
     printf("%s: %d checks, %d failed%s\n", fails ? "FAIL" : "ok", checks, fails, KIT_TR_PSEUDO ? "" : " (YKit without its pseudo languages)");

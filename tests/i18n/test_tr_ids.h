@@ -2,7 +2,7 @@
 #ifndef TEST_TR_IDS_H
 #define TEST_TR_IDS_H
 
-#include "ykit/i18n.h"
+#include <ykit/i18n.h>
 
 enum {
     T_files,

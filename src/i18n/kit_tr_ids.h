@@ -2,7 +2,7 @@
 #ifndef KIT_TR_IDS_H
 #define KIT_TR_IDS_H
 
-#include "ykit/i18n.h"
+#include <ykit/i18n.h>
 
 enum {
     KIT_TR_count_review,

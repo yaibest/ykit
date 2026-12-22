@@ -21,7 +21,9 @@ bool kit__brand(cui_ctx *ui, const char *name, float x, float y, float size, cui
 /* the program's words when it gave them, else YKit's own (src/i18n/locales/<language>/kit.ftl) */
 const char *kit__reset(void) { const char *w = H.reset ? H.reset() : NULL; return w ? w : kit_tr(&kit_tr_kit, KIT_TR_reset); }
 void kit__count(char *out, size_t cap, int kind, int n) {
-    if (H.count) { H.count(out, cap, kind, n); return; }
+    if (cap) out[0] = 0;
+    if (H.count) H.count(out, cap, kind, n);
+    if (!cap || out[0]) return;   /* (the host's, unless it left this kind to YKit: nothing written) */
     int id = kind == 0 ? KIT_TR_count_waiting : kind == 1 ? KIT_TR_count_review : KIT_TR_count_running;
     kit_tr_fmt(out, cap, &kit_tr_kit, id, 1, (kit_targ[]){ KIT_TN("n", n) });
 }
