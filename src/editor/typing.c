@@ -4,12 +4,13 @@
  *                closer typed before the same closer goes over it; Backspace in an empty pair takes both
  *   Return       the line's indent, one unit more after an opener ("{|}" split over three lines); a comment, a doc
  *                comment's star lines, a Markdown list continued (editor.continueComments for line comments); an
- *                empty one ended
+ *                empty one ended. A Markdown document's lists and quotes by text/mdedit.h, as a formatted view of it does
  *   Tab          the file's indent unit (its own, else its language's), not four spaces; over lines (or with Shift)
  *                the lines indented or outdented
  *   ⇧⌥A          a block comment around the selection (the caret's line without one), or taken off */
 #include "ykit/editor_internal.h"
 #include "syntax/editing.h"
+#include "text/mdedit.h"
 
 #define LINE_READ 4096   /* bytes of the caret's line looked at; a longer line: typed as it is */
 
@@ -89,7 +90,27 @@ bool ed_delete_pair(void) {   /* Backspace between an empty pair: both taken; fa
     return true;
 }
 
+#define MD_LINES 20000   /* a longer Markdown document: its fences are not looked for, a line at a time decides (the plan below) */
+
+/* Return in a Markdown document with one caret: its lists and quotes go on, are left, are numbered again. in_code: the
+ * caret is in code, where "- " is no list */
+static bool md_newline(bool *in_code) {
+    if (!D.lang || !D.lang->id || strcmp(D.lang->id, "markdown") || D.batch || D.nex || yb_text_lines(D.text) > MD_LINES) return false;
+    yb_md_edit e;
+    if (yb_md_enter(D.text, 0, sel_from(), sel_to(), YB_MD_SOURCE, &e)) {
+        kit_editor_doc_replace(e.at, e.del, e.ins ? e.ins : "", e.n, e.anchor, e.caret, false);
+        yb_md_edit_free(&e);
+        return true;
+    }
+    yb_md_block b;
+    yb_md_block_at(D.text, 0, yb_text_line_of(D.text, sel_from()), &b);
+    *in_code = b.kind == YB_MD_FENCED || b.kind == YB_MD_CODE;
+    return false;
+}
+
 void ed_newline(void) {
+    bool in_code = false;
+    if (md_newline(&in_code)) return;
     size_t from = sel_from(), ln = yb_text_line_of(D.text, from), ls = yb_text_line_start(D.text, ln);
     char head[512] = "\n", tail[320] = "", buf[LINE_READ];
     size_t hn = 1;
@@ -102,7 +123,7 @@ void ed_newline(void) {
     size_t len = line_copy(ln, buf, sizeof buf);
     yb_enter e;
     memset(&e, 0, sizeof e);
-    if (len) yb_enter_plan(buf, len, from - ls, D.lang, EP(KIT_EDP_CONTINUE_COMMENTS) != 0, &e);
+    if (len && !in_code) yb_enter_plan(buf, len, from - ls, D.lang, EP(KIT_EDP_CONTINUE_COMMENTS) != 0, &e);
     if (e.end && D.caret == D.anchor) {   /* an empty comment line or list item: its marker out, no new line */
         replace(ls + e.end_from, e.end_len, "", 0, YB_EDIT_OTHER);
         return;

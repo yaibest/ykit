@@ -510,6 +510,8 @@ static void copy_selection(bool cut) {
     if (cut) insert("", 0, YB_EDIT_OTHER);
 }
 
+void ed_copy_selection(bool cut) { copy_selection(cut); }   /* (doc.c) */
+
 void save(void) {
     if (!D.text || D.read_only || !dirty() || D.saving) return;
     size_t n = yb_text_len(D.text);
@@ -554,7 +556,7 @@ void kit_editor_flush_backups(void) { backup_tick(-1); }
 /* each frame, before anything is drawn: an editor has the keyboard only if it is drawn again (a
  * pane showing a thread keeps its editor's document, and that editor must not take the keys) */
 void kit_editor_frame_begin(void) {
-    for (int i = 0; i < YC_EDITORS; i++) { eds[i].was_focused = eds[i].focused; eds[i].focused = false; }
+    for (int i = 0; i < YC_EDITORS; i++) { eds[i].was_focused = eds[i].focused; eds[i].focused = false; eds[i].keys = NULL; }
 }
 
 void kit_editor_move(int from, int to, int64_t root, const char *path) {
@@ -784,6 +786,8 @@ bool kit_editor_input(cui_ctx *ui, const cui_input_event *e) {   /* to the edito
     return false;
 }
 
+bool ed_input(cui_ctx *ui, const cui_input_event *e) { return editor_input(ui, e); }   /* (doc.c) */
+
 /* ---- lint's problems (lint step 1): F8, the hover, the status bar ---- */
 
 /* the next (dir 1) or previous error or warning from the caret's line, around the end; the caret to it */
@@ -886,6 +890,7 @@ const char *ed_problem_text(const yb_problem *pr) {
 
 static bool editor_input(cui_ctx *ui, const cui_input_event *e) {
     if (!D.focused || !D.text) return false;
+    if (D.keys && D.keys(ui, e)) return true;
     if (kit_ed_host.nav_shown && kit_ed_host.nav_shown() && e->kind == CUI_INPUT_KEY &&
         (e->key == CUI_KEY_ENTER || e->key == CUI_KEY_ESCAPE || e->key == CUI_KEY_UP || e->key == CUI_KEY_DOWN))
         return false;   /* the results card's, while it shows */

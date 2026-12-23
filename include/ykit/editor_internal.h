@@ -120,6 +120,7 @@ typedef struct ed_doc {
     double blink_t, last_click;
     int clicks;
     bool focused;
+    bool (*keys)(cui_ctx *ui, const cui_input_event *e);   /* its keys go here first (doc.c: drawn by the program); NULL the editor's own */
     bool was_focused;
     bool press_held;               /* the canvas was pressed last frame: a press acts only when it starts */              /* focused at the end of last frame: what this frame paints (focused is cleared each frame) */
     char *base;                    /* the text as last loaded or saved: the base of merges */
@@ -288,6 +289,8 @@ void apply_all(cui_ctx *ui, const ed_action *a, int kind);
 void replace_all(void);
 void find_bar(cui_ctx *ui, cui_id editor_id);
 void paste(cui_ctx *ui);
+void ed_copy_selection(bool cut);
+bool ed_input(cui_ctx *ui, const cui_input_event *e);   /* editor.c: D's keys and typed text */
 void copy_reference(void);
 bool line_bookmarked(void);
 void toggle_bookmark(void);

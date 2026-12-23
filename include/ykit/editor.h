@@ -80,6 +80,20 @@ const char *kit_editor_base(int64_t root, const char *path);   /* its text as on
 const char *kit_editor_live_text(int64_t root, const char *path, size_t *len, uint64_t *key);
 void kit_editor_follow_disk(int64_t root, const char *path);   /* a preview only: the editor's document of it takes in a new version on disk */
 void kit_editor_disk_bar(cui_ctx *ui, int64_t root, const char *path);   /* a preview only: its document's conflict with the disk, if any */
+/* a document without the editor's view (doc.c): a program draws it its own way (a formatted view) and moves the caret in
+ * it; its undo, clipboard, saving, backups and conflicts with the disk stay the editor's. All are the pane's (kit_editor_use) */
+typedef struct { size_t len, caret, anchor; unsigned long version; bool editable; int carets; } kit_editor_doc_info;   /* version: another one after each edit */
+int kit_editor_doc_open(cui_ctx *ui, int64_t root, const char *path);   /* each frame, for kit_editor_view: 1 it is the pane's, 0 on its way, -1 none */
+bool kit_editor_doc(kit_editor_doc_info *out);             /* false: the pane has none */
+const char *kit_editor_doc_path(int64_t *root);            /* the pane's document's, NULL none */
+void kit_editor_doc_select(size_t anchor, size_t caret);   /* one caret; cut to the text, and to whole characters */
+/* one step of undo: `del` bytes at `at` for s, then this selection; typing: a letter, joined with those before it. False: not editable */
+bool kit_editor_doc_replace(size_t at, size_t del, const char *s, size_t n, size_t anchor, size_t caret, bool typing);
+const struct yb_text *kit_editor_doc_text(void);           /* its text, to read at once: any edit, or another document, ends it. NULL none */
+char *kit_editor_doc_copy(size_t at, size_t n);            /* a part of its text, the caller's to free */
+void kit_editor_doc_keys(bool (*keys)(cui_ctx *ui, const cui_input_event *e));   /* it has the keyboard this frame: `keys` is asked first (true: used), the editor does the rest */
+bool kit_editor_doc_pass(cui_ctx *ui, const cui_input_event *e);   /* a key or typed text done the editor's way, `keys` not asked */
+void kit_editor_doc_menu(cui_ctx *ui);                     /* cut, copy and paste, in the context menu open around it */
 void kit_editor_use(int slot);
 void kit_editor_frame_begin(void);
 void kit_editor_forget_all(void);       /* batch 9: another environment current: every document closed (edits to backups) */

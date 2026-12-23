@@ -2,6 +2,16 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.22.0 (2026-12-23)
+
+Needs ybase 0.6.0 (`text/mdedit.h`).
+
+- A document without the editor's view (`src/editor/doc.c`): `kit_editor_doc_open`, `kit_editor_doc`, `_path`, `_text`,
+  `_select`, `_replace`, `_copy`, `_keys`, `_pass`, `_menu`. A program draws the text its own way (a formatted view) and
+  moves the caret in it; the undo, clipboard, saving, backups and conflicts with the disk stay the editor's.
+- Return in a Markdown document: lists and quotes go on, are left and are numbered again by ybase's `yb_md_enter`, the
+  same rules a formatted view asks; "- " inside a code fence is no list any more. With several carets as before.
+
 ## 0.21.0 (2026-12-23)
 
 Needs CUI with `cui_markdown_opts.code_link` and `cui_strings.alert` (yaibest, 2026-12-23).
