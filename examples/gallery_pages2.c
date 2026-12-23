@@ -106,7 +106,7 @@ static void page_data(cui_ctx *ui, gallery *g) {
     }
     BOX(ui, G(data_files)) {
         if (!g->fb_path[0]) snprintf(g->fb_path, sizeof g->fb_path, "/demo");
-        kit_file_browser(ui, "g-fb", g->fb_path, sizeof g->fb_path, .height = 260, .list = demo_list);
+        kit_file_browser(ui, "g-fb", g->fb_path, sizeof g->fb_path, .height = 260, .list = demo_list, .multi = true, .drag = true);
     }
     BOX(ui, G(data_tiles)) {
         tiles_paint tp;

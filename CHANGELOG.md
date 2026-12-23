@@ -24,6 +24,11 @@ Needs ybase 0.6.0 (`text/mdedit.h`).
 - **`kit_tile.stack` is gone**: a group's tile is always its frame with small squares, so it is never taken for a project's.
   `mini[].on` puts a ring round the current project's square. The frame is easier to see on a dark ground.
 - `kit_tile_cell_paint` is tighter; `KIT_TILE_CELL_TOP`, `kit_tile_cell_height` and `kit_tile_cell_lines` size its cells.
+- `kit_term_host.paste`: the program sees to a paste first (asks about one of several lines), then calls `kit_term_paste`.
+- A terminal under a dialog or a menu does not take the keys (it did, though it only kept the focus): what is typed is
+  the dialog's.
+- `kit_file_browser`: `.multi`, `.drag`, `.generation`, `.select`, `.rename` / `.rename_cap`, passed on to CUI's browser:
+  several entries selected, dragged out, renamed in place, the folder read again. Off, nothing changes.
 
 ## 0.21.0 (2026-12-23)
 

@@ -536,7 +536,11 @@ static void paste_text(ui_term *x, const char *clip) {
     free(data);
 }
 
-static void paste(ui_term *x, cui_ctx *ui) { paste_text(x, cui_get_clipboard_text(ui)); }
+static void paste(ui_term *x, cui_ctx *ui) {
+    const char *clip = cui_get_clipboard_text(ui);
+    if (x->host.paste && x->host.paste(x->host.u, clip ? clip : "")) return;
+    paste_text(x, clip);
+}
 
 void kit_term_paste(kit_term *x, const char *text) { if (x->started) paste_text(x, text); }
 
@@ -1009,7 +1013,8 @@ void kit_term_view(cui_ctx *ui, kit_term *x, float height, const kit_term_look *
     float cw = m.width > 0 ? m.width : 7.8f;
     float ch = ceilf(m.line_height > 0 ? m.line_height : look->size * 1.3f);
     cui_id id = cui_make_id(ui, "term");
-    bool focused = cui_focused_id(ui) == id && (cui_window_focused(ui) || look->focus_unfocused_window);   /* hidden test windows have no focus */
+    /* (not under a dialog or a menu, though it keeps the focus: what is typed is theirs; hidden test windows have no focus) */
+    bool focused = cui_window_focused(ui) ? cui_component_has_input(ui, id) : cui_focused_id(ui) == id && look->focus_unfocused_window;
     g_focused = focused ? x : (g_focused == x ? NULL : g_focused);
     x->shown_frame = cui_frame_count(ui);
     if (focused) x->bell = false;   /* looked at: its mark goes */
