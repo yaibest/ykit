@@ -74,7 +74,9 @@ static void paint_tiles(cui_ctx *ui, cui_rect r, void *user) {
 static void paint_cells(cui_ctx *ui, cui_rect r, void *user) {   /* tiles with their names, in a grid */
     static const char *const names[3] = { "ykit", "agent-platform-console", "a_name_too_long_for_two_lines_of_it" };
     const tiles_paint *p = user;
-    for (int i = 0; i < 3; i++) kit_tile_cell_paint(ui, &p->t[i + 1], names[i], (cui_rect){ r.x + (float)i * 92, r.y, 88, 98 }, 48, i == 1, i == 2);
+    int lines = 1;   /* (as high as the longest name asks) */
+    for (int i = 0; i < 3; i++) { int n = kit_tile_cell_lines(ui, names[i], 88); if (n > lines) lines = n; }
+    for (int i = 0; i < 3; i++) kit_tile_cell_paint(ui, &p->t[i + 1], names[i], (cui_rect){ r.x + (float)i * 92, r.y, 88, kit_tile_cell_height(48, lines) }, 48, i == 1, i == 2);
 }
 
 static void paint_avatars(cui_ctx *ui, cui_rect r, void *user) {
@@ -126,11 +128,11 @@ static void page_data(cui_ctx *ui, gallery *g) {
         kit_dock_begin(ui, "g-dock", &(kit_dock_opts){ .size = 36, .max_width = 460 });
         for (int i = 0; i < 5; i++) kit_dock_tile(ui, &tp.t[i], letters[i]);
         kit_dock_separator(ui);
-        kit_tile gt = tp.t[0];   /* a group: small squares; one standing for its group; one that opens a menu */
+        kit_tile gt = tp.t[0];   /* a group: small squares; the one of the current project; one that opens a menu */
         gt.key = 110; gt.active = false; gt.group = true; gt.nmini = 3;
         for (int i = 0; i < 3; i++) gt.mini[i].color = 1 + i * 2;
         kit_dock_tile(ui, &gt, NULL);
-        gt = tp.t[1]; gt.key = 111; gt.parts = 0; gt.stack = gt.active = gt.bar = true;
+        gt.key = 111; gt.parts = 0; gt.active = gt.bar = gt.mini[1].on = true;
         kit_dock_tile(ui, &gt, NULL);
         gt = tp.t[2]; gt.key = 112; gt.look = KIT_TILE_PLAIN; gt.chevron = true;
         kit_dock_tile(ui, &gt, NULL);

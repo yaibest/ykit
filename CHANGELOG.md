@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.22.0 (2026-12-23)
+
+- **`kit_tile.stack` is gone**: a group's tile is always its frame with small squares, so it is never taken for a project's.
+  `mini[].on` puts a ring round the current project's square. The frame is easier to see on a dark ground.
+- `kit_tile_cell_paint` is tighter; `KIT_TILE_CELL_TOP`, `kit_tile_cell_height` and `kit_tile_cell_lines` size its cells.
+
 ## 0.21.0 (2026-12-23)
 
 Needs CUI with `cui_markdown_opts.code_link` and `cui_strings.alert` (yaibest, 2026-12-23).

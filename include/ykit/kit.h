@@ -124,17 +124,22 @@ typedef struct kit_tile {
     cui_color under;           /* what it sits on (the badge's and dot's outlines), alpha 0: the window's frame */
     cui_texture picture;       /* its picture (batch 14 D6), in place of its initials; 0 none */
     bool has_picture;
-    /* a group of projects as one tile: its first few as small squares in it (none: an empty one); stack: one project's tile
-     * standing for its group, the edge of another behind it. chevron: it opens a menu (a mark under its letters) */
-    bool group, stack, chevron;
+    /* a group of projects as one tile, never a project's look: its first few as small squares on the interface's grey (none:
+     * an empty one), a ring round the current one (`on`). chevron: it opens a menu (a mark under its letters) */
+    bool group, chevron;
     int nmini;
-    struct { int color; bool has_picture; cui_texture picture; } mini[KIT_TILE_MINIS];
+    struct { int color; bool on, has_picture; cui_texture picture; } mini[KIT_TILE_MINIS];
     int fx; float fx_t; double clock;   /* (kit_tile_prepare's; clock: seconds, for the running spinner) */
 } kit_tile;
 void kit_tile_prepare(cui_ctx *ui, kit_tile *t);
 void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r);   /* r: its square's place, the ring and badge reach a little out */
 /* a tile with its name under it, in a grid of them (cell: all of it): the tile `size` large at the top, the name on two
- * lines at most, broken after a space, "-", "_" or between CJK characters where one is near enough, the rest cut with "…" */
+ * lines at most, broken after a space, "-", "_" or between CJK characters where one is near enough, the rest cut with "…".
+ * kit_tile_cell_height: a cell of names of one line or two; kit_tile_cell_lines: how many a name takes in a cell that wide
+ * (3: more than two, cut) */
+#define KIT_TILE_CELL_TOP 7.0f   /* from the cell's top to its tile */
+float kit_tile_cell_height(float size, int lines);
+int kit_tile_cell_lines(cui_ctx *ui, const char *name, float cell_w);
 void kit_tile_cell_paint(cui_ctx *ui, const kit_tile *t, const char *name, cui_rect cell, float size, bool hovered, bool lit);
 void kit_tile_forget(int64_t key);                                  /* the project went */
 void kit_tile_test(int *moving, int *asked);
