@@ -9,8 +9,8 @@ float kit_card_body_guess(const char *text, size_t n, float width) {
     return lines * 22;
 }
 
-bool kit_card_body(cui_ctx *ui, const char *id, const char *text, size_t n, bool open, cui_code_block_fn code_block,
-                   void *code_user, const char **link) {
+bool kit_card_body(cui_ctx *ui, const char *id, const char *text, size_t n, bool open, const cui_markdown_opts *md,
+                   const char **link) {
     if (link) *link = NULL;
     if (!n) return false;
     char *body = cui_frame_alloc(ui, n + 1);
@@ -29,8 +29,11 @@ bool kit_card_body(cui_ctx *ui, const char *id, const char *text, size_t n, bool
     cui_scroll(ui, .id = id, .width = CUI_FILL, .height = CUI_PX(h)) {
         cui_push_id(ui, id);   /* (the selection's and the markdown's ids under the body's: two bodies in one frame) */
         cui_selectable(ui, "sel") {
-            cui_markdown_result r = cui_markdown(ui, "md", body, .size = KIT_FONT, .color = kit_c(kit_pal()->text), .code_block = code_block,
-                                                 .code_block_user = code_user);
+            cui_markdown_opts o = { 0 };
+            if (md) o = *md;
+            o.size = KIT_FONT;
+            o.color = kit_c(kit_pal()->text);
+            cui_markdown_result r = cui_markdown_ex(ui, "md", body, &o);
             if (r.link && link) *link = r.link;
         }
         cui_pop_id(ui);
@@ -54,7 +57,7 @@ kit_msg_card_result kit_msg_card_build(cui_ctx *ui, const char *body_id, const k
         }
         if (c->nfacts)
             cui_row(ui, .width = CUI_FILL, .gap = 8, .wrap = true) { facts_of(ui, c->facts, c->nfacts, false); }
-        bool folds = kit_card_body(ui, body_id, c->body, c->body_len, c->open, c->code_block, c->code_user, &res.link);
+        bool folds = kit_card_body(ui, body_id, c->body, c->body_len, c->open, c->md, &res.link);
         if (c->note) kit_text(ui, c->note, .small = true, .tone = KIT_TONE_DIM);
         cui_row(ui, .width = CUI_FILL, .gap = 12, .wrap = true) {   /* its actions on one row */
             if (folds && kit_link(ui, "fold", c->open ? c->less : c->more)) res.toggle = true;

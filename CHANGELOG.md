@@ -2,6 +2,14 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.20.0 (2026-12-23)
+
+Needs CUI with `cui_markdown_opts.code_link` and `cui_strings.alert` (yaibest, 2026-12-23).
+
+- **`kit_card_body` and `kit_msg_card` take the body's Markdown options (`md`, a `cui_markdown_opts`) in place of
+  `code_block` and `code_user`**: a program's code links and read only tasks hold in a card too. Size and color stay YKit's.
+- The names of Markdown's alerts ("> [!NOTE]") in English and Chinese.
+
 ## 0.19.0 (2026-12-23)
 
 Needs CUI with `cui_file_browser_opts.version` (yaibest, 2026-12-23).

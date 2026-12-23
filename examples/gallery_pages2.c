@@ -388,7 +388,7 @@ static void page_agent(cui_ctx *ui, gallery *g) {
     BOX(ui, G(agent_reply_actions)) {
         const char *reply = G(agent_card_body);
         const char *link = NULL;
-        if (kit_card_body(ui, "g-body", reply, strlen(reply), g->body_open, NULL, NULL, &link)) {   /* (a body alone, folded) */
+        if (kit_card_body(ui, "g-body", reply, strlen(reply), g->body_open, NULL, &link)) {   /* (a body alone, folded) */
             if (kit_link(ui, "g-body-fold", g->body_open ? G(agent_less) : G(agent_more))) g->body_open = !g->body_open;
         }
         cui_row(ui, .gap = 6, .align = CUI_ALIGN_CENTER) {
