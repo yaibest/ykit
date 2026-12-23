@@ -93,7 +93,7 @@ const struct yb_text *kit_editor_doc_text(void);           /* its text, to read 
 char *kit_editor_doc_copy(size_t at, size_t n);            /* a part of its text, the caller's to free */
 void kit_editor_doc_keys(bool (*keys)(cui_ctx *ui, const cui_input_event *e));   /* it has the keyboard this frame: `keys` is asked first (true: used), the editor does the rest */
 bool kit_editor_doc_pass(cui_ctx *ui, const cui_input_event *e);   /* a key or typed text done the editor's way, `keys` not asked */
-void kit_editor_doc_menu(cui_ctx *ui);                     /* cut, copy and paste, in the context menu open around it */
+void kit_editor_doc_menu(cui_ctx *ui, bool (*paste)(cui_ctx *ui));   /* cut, copy and paste, in the context menu open around it; `paste` (NULL none) is asked first (true: done) */
 void kit_editor_use(int slot);
 void kit_editor_frame_begin(void);
 void kit_editor_forget_all(void);       /* batch 9: another environment current: every document closed (edits to backups) */

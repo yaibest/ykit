@@ -75,12 +75,12 @@ void kit_editor_doc_keys(bool (*keys)(cui_ctx *ui, const cui_input_event *e)) {
     D.keys = keys;
 }
 
-void kit_editor_doc_menu(cui_ctx *ui) {
+void kit_editor_doc_menu(cui_ctx *ui, bool (*own_paste)(cui_ctx *ui)) {
     if (!D.text) return;
     bool editable = !D.read_only && !D.locked, sel = D.caret != D.anchor;
     if (kit_menu_item(ui, EW("cmd-cut"), .keys = EK(KIT_ED_CUT), .disabled = !editable || !sel)) ed_copy_selection(true);
     if (kit_menu_item(ui, EW("cmd-copy"), .keys = EK(KIT_ED_COPY), .disabled = !sel)) ed_copy_selection(false);
-    if (kit_menu_item(ui, EW("cmd-paste"), .keys = EK(KIT_ED_PASTE), .disabled = !editable)) paste(ui);
+    if (kit_menu_item(ui, EW("cmd-paste"), .keys = EK(KIT_ED_PASTE), .disabled = !editable) && !(own_paste && own_paste(ui))) paste(ui);
 }
 
 bool kit_editor_doc_pass(cui_ctx *ui, const cui_input_event *e) {
