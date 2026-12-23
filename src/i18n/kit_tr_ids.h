@@ -5,6 +5,11 @@
 #include <ykit/i18n.h>
 
 enum {
+    KIT_TR_alert_caution,
+    KIT_TR_alert_important,
+    KIT_TR_alert_note,
+    KIT_TR_alert_tip,
+    KIT_TR_alert_warning,
     KIT_TR_count_review,
     KIT_TR_count_running,
     KIT_TR_count_waiting,

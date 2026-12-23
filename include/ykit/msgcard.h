@@ -29,8 +29,8 @@ typedef struct {
     bool open;                          /* the body opened */
     const char *note;                   /* under the body, dim; NULL none */
     const char *more, *less;            /* the fold link's words */
-    cui_code_block_fn code_block;       /* the markdown's code blocks, the program's (NULL: CUI's) */
-    void *code_user;
+    const cui_markdown_opts *md;        /* the markdown's options, the program's (code blocks, code links; its size and color are
+                                         * the card's); NULL: CUI's own */
     void (*actions)(cui_ctx *ui, void *u);   /* the program's links on the actions' row, after the fold link; NULL none */
     void *u;
 } kit_msg_card;
@@ -42,8 +42,8 @@ kit_msg_card_result kit_msg_card_build(cui_ctx *ui, const char *body_id, const k
 
 /* a body alone, folded or open (its height from the last frame's content, between the caps as it opens): true when it can
  * be folded (longer than folded, or open), the caller then shows the fold link; *link a link in it clicked */
-bool kit_card_body(cui_ctx *ui, const char *id, const char *text, size_t n, bool open, cui_code_block_fn code_block,
-                   void *code_user, const char **link);
+bool kit_card_body(cui_ctx *ui, const char *id, const char *text, size_t n, bool open, const cui_markdown_opts *md,
+                   const char **link);
 float kit_card_body_guess(const char *text, size_t n, float width);   /* its height before it is measured */
 
 #endif
