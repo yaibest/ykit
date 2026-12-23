@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.18.0 (2026-12-23)
+
+Needs CUI with the file manager's browser (yaibest, "File browser: several entries selected").
+
+- `kit_file_browser`: `.multi`, `.drag`, `.generation`, `.select`, `.rename` / `.rename_cap`, passed on to CUI's browser:
+  several entries selected, dragged out, renamed in place, the folder read again. Off, nothing changes.
+
 ## 0.17.1 (2026-12-22)
 
 - The gallery's programs link on Linux: its `YB_APP` is compiled into each program, not kept in its archive (GNU ld

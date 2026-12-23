@@ -398,6 +398,14 @@ typedef struct kit_file_browser_opts {
     bool dates;                  /* the Date modified column (a lister that gives them) */
     const cui_file_place *places;   /* the sidebar's (another machine's: not this one's); NULL none */
     int place_count;
+    /* a file manager's (CUI's, cui_file_browser_opts): several selected at once (cui_file_browser_selection), the rows
+     * dragged out (result.dragging, .dropped), read again when the number is another (select: that name selected then),
+     * the selected one's name a field over the caller's text until result.renamed */
+    bool multi, drag;
+    unsigned generation;
+    const char *select;
+    char *rename;
+    size_t rename_cap;
 } kit_file_browser_opts;
 cui_file_browser_result kit_file_browser_ex(cui_ctx *ui, const char *id, char *path, size_t cap, const kit_file_browser_opts *o);
 #define kit_file_browser(ui, id, path, cap, ...) kit_file_browser_ex((ui), (id), (path), (cap), &(kit_file_browser_opts){ ._ = 0, __VA_ARGS__ })
