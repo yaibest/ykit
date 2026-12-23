@@ -2,7 +2,7 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
-## 0.22.0 (2026-12-23)
+## 0.24.0 (2026-12-23)
 
 Needs ybase 0.6.0 (`text/mdedit.h`).
 
@@ -12,6 +12,18 @@ Needs ybase 0.6.0 (`text/mdedit.h`).
   `_menu` asks the program's own paste first.
 - Return in a Markdown document: lists and quotes go on, are left and are numbered again by ybase's `yb_md_enter`, the
   same rules a formatted view asks; "- " inside a code fence is no list any more. With several carets as before.
+
+## 0.23.0 (2026-12-23)
+
+- **A group's tile says its name** (`kit_tile.initials`, on one line) over a row of its projects' colors, the current one
+  longer: two groups are told apart. Without a name, the colors two by two as before.
+- **`kit_tile.mini[]` has no picture**: a color each.
+
+## 0.22.0 (2026-12-23)
+
+- **`kit_tile.stack` is gone**: a group's tile is always its frame with small squares, so it is never taken for a project's.
+  `mini[].on` puts a ring round the current project's square. The frame is easier to see on a dark ground.
+- `kit_tile_cell_paint` is tighter; `KIT_TILE_CELL_TOP`, `kit_tile_cell_height` and `kit_tile_cell_lines` size its cells.
 
 ## 0.21.0 (2026-12-23)
 

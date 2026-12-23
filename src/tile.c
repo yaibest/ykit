@@ -153,18 +153,41 @@ static void paint_letters(cui_ctx *ui, const char *s, cui_rect box, float d, cui
     #undef LINE_W
 }
 
-/* a group's tile: the interface's grey, its first projects as small squares, two by two */
+/* a group's tile: a frame of the interface's grey, its name on one line, under it its first projects' colors in a row, the
+ * current one longer. On small tiles the name alone; without a name the colors alone, two by two */
 static void paint_group(cui_ctx *ui, const kit_tile *t, cui_rect box, float d) {
     const kit_palette *p = kit_pal();
-    cui_draw_rect_border(ui, box, CUI_CORNERS(d * 0.28f), kit_c(p->group_bg), kit_c(p->separator), 1);
-    float s = roundf(d * 0.32f), g = roundf(d * 0.08f), x0 = box.x + (d - 2 * s - g) / 2, y0 = box.y + (d - 2 * s - g) / 2;
-    bool rtl = cui_paint_rtl(ui);
-    for (int i = 0; i < t->nmini && i < KIT_TILE_MINIS; i++) {
-        int col = rtl ? 1 - i % 2 : i % 2;
-        cui_rect m = { x0 + (float)col * (s + g), y0 + (float)(i / 2) * (s + g), s, s };
-        if (t->mini[i].has_picture) cui_draw_image(ui, t->mini[i].picture, m, (cui_rect){ 0, 0, 1, 1 }, CUI_CORNERS(s * 0.28f), (cui_color){ 255, 255, 255, 255 });
-        else cui_draw_rect(ui, m, CUI_CORNERS(s * 0.28f), kit_c(p->badges[(t->mini[i].color < 0 ? 0 : t->mini[i].color) % KIT_BADGE_COLORS].bg));
+    cui_draw_rect(ui, box, CUI_CORNERS(d * 0.28f), kit_c(p->group_bg));
+    cui_draw_rect_border(ui, box, CUI_CORNERS(d * 0.28f), kit_c(kit_alpha(p->text, 0.07f)), kit_c(kit_alpha(p->text, 0.2f)), 1);
+    bool rtl = cui_paint_rtl(ui), row = t->initials[0] && d >= 30;
+    int n = t->nmini < KIT_TILE_MINIS ? t->nmini : KIT_TILE_MINIS;
+    #define MINI_COLOR(i) kit_c(p->badges[(t->mini[i].color < 0 ? 0 : t->mini[i].color) % KIT_BADGE_COLORS].bg)
+    if (t->initials[0]) {
+        /* measured at one size and scaled: growing under the pointer, it does not jump between two fits */
+        float fs = 14, w = cui_measure_text(ui, CUI_FONT_MEDIUM, fs, t->initials, -1).width, room = LETTER_REF * 0.84f;
+        if (w > room) fs = fs * room / w;
+        fs = fmaxf(LETTER_MIN, floorf(fs * d / LETTER_REF * 2) / 2);
+        w = cui_measure_text(ui, CUI_FONT_MEDIUM, fs, t->initials, -1).width;
+        float h = row && n ? d * 0.72f : d;
+        cui_draw_text(ui, CUI_FONT_MEDIUM, fs, (cui_vec2){ box.x + (d - w) / 2, kit_text_top(ui, CUI_FONT_MEDIUM, fs, box.y, h) }, kit_c(p->text), t->initials, -1);
+        if (!row || !n) return;
+        float s = d * 0.13f, g = d * 0.07f, all = (float)(n - 1) * g;
+        for (int i = 0; i < n; i++) all += t->mini[i].on ? 2 * s : s;
+        float x = box.x + (d - all) / 2, y = box.y + d * 0.7f;
+        for (int k = 0; k < n; k++) {
+            int i = rtl ? n - 1 - k : k;
+            float mw = t->mini[i].on ? 2 * s : s;
+            cui_draw_rect(ui, (cui_rect){ x, y, mw, s }, CUI_CORNERS(s * 0.4f), MINI_COLOR(i));
+            x += mw + g;
+        }
+        return;
     }
+    float s = roundf(d * 0.32f), g = roundf(d * 0.08f), x0 = box.x + (d - 2 * s - g) / 2, y0 = box.y + (d - 2 * s - g) / 2;
+    for (int i = 0; i < n; i++) {
+        int col = rtl ? 1 - i % 2 : i % 2;
+        cui_draw_rect(ui, (cui_rect){ x0 + (float)col * (s + g), y0 + (float)(i / 2) * (s + g), s, s }, CUI_CORNERS(s * 0.28f), MINI_COLOR(i));
+    }
+    #undef MINI_COLOR
 }
 
 void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
@@ -197,10 +220,6 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
         cui_draw_rect(ui, (cui_rect){ roundf(c.x - bw / 2), box.y + d + 4, bw, 3 }, CUI_CORNERS(1.5f), kit_c(p->text));
     }
     kit_color letters = bc->fg;
-    if (t->stack) {   /* another tile's top edge behind it */
-        float in = roundf(d * 0.12f), up = roundf(d * 0.09f);
-        cui_draw_rect_border(ui, (cui_rect){ box.x + in, box.y - up, d - 2 * in, d * 0.5f }, CUI_CORNERS(rad * 0.8f), kit_c(p->group_bg), kit_c(p->separator), 1);
-    }
     if (t->group) paint_group(ui, t, box, d);
     else if (t->has_picture) cui_draw_image(ui, t->picture, box, (cui_rect){ 0, 0, 1, 1 }, CUI_CORNERS(rad), (cui_color){ 255, 255, 255, 255 });
     else if (t->look == KIT_TILE_PLAIN) {   /* the interface's grey, the letters in the project's color (deeper on a light ground) */
@@ -275,18 +294,33 @@ static int name_break(cui_ctx *ui, const char *s, int len, float size, float w) 
 }
 
 #define CELL_NAME_MAX 240      /* bytes of a name looked at; two lines hold far fewer */
+#define CELL_NAME_GAP 5.0f     /* from the tile to its name */
+#define CELL_LINE 15.0f
+#define CELL_NAME_PAD 8.0f     /* the name this much narrower than its cell */
+
+float kit_tile_cell_height(float size, int lines) { return KIT_TILE_CELL_TOP + size + CELL_NAME_GAP + CELL_LINE * (lines > 1 ? 2 : 1) + 5; }
+
+int kit_tile_cell_lines(cui_ctx *ui, const char *name, float cell_w) {
+    char s[CELL_NAME_MAX];
+    kit__snprintf(s, sizeof s, "%s", name ? name : "");
+    float w = cell_w - CELL_NAME_PAD;
+    int len = (int)strlen(s);
+    if (cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, s, len).width <= w) return 1;
+    int cut = name_break(ui, s, len, KIT_FONT_SMALL, w);
+    return cut > 0 && cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, s + cut, len - cut).width <= w ? 2 : 3;
+}
 
 void kit_tile_cell_paint(cui_ctx *ui, const kit_tile *t, const char *name, cui_rect cell, float size, bool hovered, bool lit) {
     const kit_palette *p = kit_pal();
     if (hovered || lit) cui_draw_rect(ui, cell, CUI_CORNERS(KIT_RADIUS_BAR), kit_c(lit ? p->selected_inactive : p->hover));
-    float top = cell.y + 8;
+    float top = cell.y + KIT_TILE_CELL_TOP;
     if (t->gap) return;   /* (its place kept empty) */
     kit_tile_paint(ui, t, (cui_rect){ roundf(cell.x + (cell.w - size) / 2), top, size, size });
-    const float fs = KIT_FONT_SMALL, lh = 15, w = cell.w - 8;
+    const float fs = KIT_FONT_SMALL, lh = CELL_LINE, w = cell.w - CELL_NAME_PAD;
     char s[CELL_NAME_MAX];
     kit__snprintf(s, sizeof s, "%s", name ? name : "");
     int len = (int)strlen(s);
-    float y = top + size + 7;
+    float y = top + size + CELL_NAME_GAP;
     cui_color c = kit_c(p->text);
     float whole = cui_measure_text(ui, CUI_FONT_BODY, fs, s, len).width;
     int cut = whole <= w ? len : name_break(ui, s, len, fs, w);
