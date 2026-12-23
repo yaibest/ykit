@@ -33,6 +33,8 @@ typedef struct {
     void (*notify)(void *u, const char *title, const char *body);
     bool (*translate_key)(void *u, int mods, cui_key key);          /* the program's key for translating the selection */
     void (*translate)(void *u, cui_ctx *ui, const char *text, size_t n, cui_rect at);   /* NULL: no translating */
+    /* the person pastes text ("" none): true when the program sees to it (asks first, then kit_term_paste); NULL: pasted */
+    bool (*paste)(void *u, const char *text);
 } kit_term_host;
 
 /* how it looks this frame and what its menu says (the program's words and keys: kit_menu_item's .keys) */

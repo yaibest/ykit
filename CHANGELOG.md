@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.19.0 (2026-12-23)
+
+- `kit_term_host.paste`: the program sees to a paste first (asks about one of several lines), then calls `kit_term_paste`.
+- A terminal under a dialog or a menu does not take the keys (it did, though it only kept the focus): what is typed is
+  the dialog's.
+
 ## 0.18.0 (2026-12-23)
 
 Needs CUI with the file manager's browser (yaibest, "File browser: several entries selected").
