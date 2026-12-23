@@ -108,7 +108,7 @@ enum { KIT_CHIP_ALONE = 0, KIT_CHIP_LEFT, KIT_CHIP_RIGHT };
  * or a turning ring, a change of it played once. kit_tile_prepare in the build (its state noted, its animation's phase
  * taken, the next frame asked for while it moves), then kit_tile_paint in a paint callback given a copy */
 enum { KIT_TILE_SOLID = 0, KIT_TILE_PLAIN, KIT_TILE_GRADIENT };   /* kit_tile.look: a project without a picture */
-#define KIT_TILE_MINIS 4      /* small squares in a group's tile; past it the rest are not drawn */
+#define KIT_TILE_MINIS 4      /* colors in a group's tile; past it the rest are not drawn */
 typedef struct kit_tile {
     int64_t key;               /* the project: its animations remembered by it */
     unsigned parts;            /* what it shows: TILE_BIT(TILE_*)s (ui/kit/tilefx.h tile_parts), each in its own place */
@@ -124,11 +124,11 @@ typedef struct kit_tile {
     cui_color under;           /* what it sits on (the badge's and dot's outlines), alpha 0: the window's frame */
     cui_texture picture;       /* its picture (batch 14 D6), in place of its initials; 0 none */
     bool has_picture;
-    /* a group of projects as one tile, never a project's look: its first few as small squares on the interface's grey (none:
-     * an empty one), a ring round the current one (`on`). chevron: it opens a menu (a mark under its letters) */
+    /* a group of projects as one tile, never a project's look: on the interface's grey its name (initials, a few
+     * characters on one line; "": none) over its first few projects' colors, the current one (`on`) longer. chevron: it opens a menu (a mark under its letters) */
     bool group, chevron;
     int nmini;
-    struct { int color; bool on, has_picture; cui_texture picture; } mini[KIT_TILE_MINIS];
+    struct { int color; bool on; } mini[KIT_TILE_MINIS];
     int fx; float fx_t; double clock;   /* (kit_tile_prepare's; clock: seconds, for the running spinner) */
 } kit_tile;
 void kit_tile_prepare(cui_ctx *ui, kit_tile *t);

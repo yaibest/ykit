@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.23.0 (2026-12-23)
+
+- **A group's tile says its name** (`kit_tile.initials`, on one line) over a row of its projects' colors, the current one
+  longer: two groups are told apart. Without a name, the colors two by two as before.
+- **`kit_tile.mini[]` has no picture**: a color each.
+
 ## 0.22.0 (2026-12-23)
 
 - **`kit_tile.stack` is gone**: a group's tile is always its frame with small squares, so it is never taken for a project's.

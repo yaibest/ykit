@@ -128,11 +128,13 @@ static void page_data(cui_ctx *ui, gallery *g) {
         kit_dock_begin(ui, "g-dock", &(kit_dock_opts){ .size = 36, .max_width = 460 });
         for (int i = 0; i < 5; i++) kit_dock_tile(ui, &tp.t[i], letters[i]);
         kit_dock_separator(ui);
-        kit_tile gt = tp.t[0];   /* a group: small squares; the one of the current project; one that opens a menu */
+        kit_tile gt = tp.t[0];   /* a group: its name over its colors; the one of the current project; one that opens a menu */
         gt.key = 110; gt.active = false; gt.group = true; gt.nmini = 3;
+        snprintf(gt.initials, sizeof gt.initials, "%s", "code");
         for (int i = 0; i < 3; i++) gt.mini[i].color = 1 + i * 2;
         kit_dock_tile(ui, &gt, NULL);
         gt.key = 111; gt.parts = 0; gt.active = gt.bar = gt.mini[1].on = true;
+        snprintf(gt.initials, sizeof gt.initials, "%s", "\xe5\xb7\xa5\xe4\xbd\x9c");
         kit_dock_tile(ui, &gt, NULL);
         gt = tp.t[2]; gt.key = 112; gt.look = KIT_TILE_PLAIN; gt.chevron = true;
         kit_dock_tile(ui, &gt, NULL);

@@ -153,24 +153,41 @@ static void paint_letters(cui_ctx *ui, const char *s, cui_rect box, float d, cui
     #undef LINE_W
 }
 
-/* a group's tile: a frame of the interface's grey, its first projects as small squares, two by two, a ring round the
- * current one (left out on small tiles: the squares sit 2 apart there) */
+/* a group's tile: a frame of the interface's grey, its name on one line, under it its first projects' colors in a row, the
+ * current one longer. On small tiles the name alone; without a name the colors alone, two by two */
 static void paint_group(cui_ctx *ui, const kit_tile *t, cui_rect box, float d) {
     const kit_palette *p = kit_pal();
-    cui_draw_rect_border(ui, box, CUI_CORNERS(d * 0.28f), kit_c(p->group_bg), (cui_color){ 0 }, 0);
+    cui_draw_rect(ui, box, CUI_CORNERS(d * 0.28f), kit_c(p->group_bg));
     cui_draw_rect_border(ui, box, CUI_CORNERS(d * 0.28f), kit_c(kit_alpha(p->text, 0.07f)), kit_c(kit_alpha(p->text, 0.2f)), 1);
-    float s = roundf(d * 0.32f), g = roundf(d * 0.08f), x0 = box.x + (d - 2 * s - g) / 2, y0 = box.y + (d - 2 * s - g) / 2;
-    bool rtl = cui_paint_rtl(ui);
-    for (int i = 0; i < t->nmini && i < KIT_TILE_MINIS; i++) {
-        int col = rtl ? 1 - i % 2 : i % 2;
-        cui_rect m = { x0 + (float)col * (s + g), y0 + (float)(i / 2) * (s + g), s, s };
-        if (t->mini[i].has_picture) cui_draw_image(ui, t->mini[i].picture, m, (cui_rect){ 0, 0, 1, 1 }, CUI_CORNERS(s * 0.28f), (cui_color){ 255, 255, 255, 255 });
-        else cui_draw_rect(ui, m, CUI_CORNERS(s * 0.28f), kit_c(p->badges[(t->mini[i].color < 0 ? 0 : t->mini[i].color) % KIT_BADGE_COLORS].bg));
-        if (t->mini[i].on && d >= 30) {
-            float o = 2;
-            cui_draw_rect_border(ui, (cui_rect){ m.x - o, m.y - o, s + 2 * o, s + 2 * o }, CUI_CORNERS(s * 0.28f + o), (cui_color){ 0 }, kit_c(p->text), 1.2f);
+    bool rtl = cui_paint_rtl(ui), row = t->initials[0] && d >= 30;
+    int n = t->nmini < KIT_TILE_MINIS ? t->nmini : KIT_TILE_MINIS;
+    #define MINI_COLOR(i) kit_c(p->badges[(t->mini[i].color < 0 ? 0 : t->mini[i].color) % KIT_BADGE_COLORS].bg)
+    if (t->initials[0]) {
+        /* measured at one size and scaled: growing under the pointer, it does not jump between two fits */
+        float fs = 14, w = cui_measure_text(ui, CUI_FONT_MEDIUM, fs, t->initials, -1).width, room = LETTER_REF * 0.84f;
+        if (w > room) fs = fs * room / w;
+        fs = fmaxf(LETTER_MIN, floorf(fs * d / LETTER_REF * 2) / 2);
+        w = cui_measure_text(ui, CUI_FONT_MEDIUM, fs, t->initials, -1).width;
+        float h = row && n ? d * 0.72f : d;
+        cui_draw_text(ui, CUI_FONT_MEDIUM, fs, (cui_vec2){ box.x + (d - w) / 2, kit_text_top(ui, CUI_FONT_MEDIUM, fs, box.y, h) }, kit_c(p->text), t->initials, -1);
+        if (!row || !n) return;
+        float s = d * 0.13f, g = d * 0.07f, all = (float)(n - 1) * g;
+        for (int i = 0; i < n; i++) all += t->mini[i].on ? 2 * s : s;
+        float x = box.x + (d - all) / 2, y = box.y + d * 0.7f;
+        for (int k = 0; k < n; k++) {
+            int i = rtl ? n - 1 - k : k;
+            float mw = t->mini[i].on ? 2 * s : s;
+            cui_draw_rect(ui, (cui_rect){ x, y, mw, s }, CUI_CORNERS(s * 0.4f), MINI_COLOR(i));
+            x += mw + g;
         }
+        return;
     }
+    float s = roundf(d * 0.32f), g = roundf(d * 0.08f), x0 = box.x + (d - 2 * s - g) / 2, y0 = box.y + (d - 2 * s - g) / 2;
+    for (int i = 0; i < n; i++) {
+        int col = rtl ? 1 - i % 2 : i % 2;
+        cui_draw_rect(ui, (cui_rect){ x0 + (float)col * (s + g), y0 + (float)(i / 2) * (s + g), s, s }, CUI_CORNERS(s * 0.28f), MINI_COLOR(i));
+    }
+    #undef MINI_COLOR
 }
 
 void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
