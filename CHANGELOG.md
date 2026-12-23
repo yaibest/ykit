@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.20.0 (2026-12-23)
+
+- `kit_tile` for a group of projects: `group` with `mini[]` (its first few as small squares), `stack` (one project's tile
+  standing for its group), `chevron` (it opens a menu). `kit_tile_cell_paint`: a tile with its name on two lines under it,
+  for a grid. `kit_dock_separator`. A tile without them is drawn as before.
+
 ## 0.19.0 (2026-12-23)
 
 Needs CUI with `cui_file_browser_opts.version` (yaibest, 2026-12-23).

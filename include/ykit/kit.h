@@ -108,6 +108,7 @@ enum { KIT_CHIP_ALONE = 0, KIT_CHIP_LEFT, KIT_CHIP_RIGHT };
  * or a turning ring, a change of it played once. kit_tile_prepare in the build (its state noted, its animation's phase
  * taken, the next frame asked for while it moves), then kit_tile_paint in a paint callback given a copy */
 enum { KIT_TILE_SOLID = 0, KIT_TILE_PLAIN, KIT_TILE_GRADIENT };   /* kit_tile.look: a project without a picture */
+#define KIT_TILE_MINIS 4      /* small squares in a group's tile; past it the rest are not drawn */
 typedef struct kit_tile {
     int64_t key;               /* the project: its animations remembered by it */
     unsigned parts;            /* what it shows: TILE_BIT(TILE_*)s (ui/kit/tilefx.h tile_parts), each in its own place */
@@ -123,10 +124,18 @@ typedef struct kit_tile {
     cui_color under;           /* what it sits on (the badge's and dot's outlines), alpha 0: the window's frame */
     cui_texture picture;       /* its picture (batch 14 D6), in place of its initials; 0 none */
     bool has_picture;
+    /* a group of projects as one tile: its first few as small squares in it (none: an empty one); stack: one project's tile
+     * standing for its group, the edge of another behind it. chevron: it opens a menu (a mark under its letters) */
+    bool group, stack, chevron;
+    int nmini;
+    struct { int color; bool has_picture; cui_texture picture; } mini[KIT_TILE_MINIS];
     int fx; float fx_t; double clock;   /* (kit_tile_prepare's; clock: seconds, for the running spinner) */
 } kit_tile;
 void kit_tile_prepare(cui_ctx *ui, kit_tile *t);
 void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r);   /* r: its square's place, the ring and badge reach a little out */
+/* a tile with its name under it, in a grid of them (cell: all of it): the tile `size` large at the top, the name on two
+ * lines at most, broken after a space, "-", "_" or between CJK characters where one is near enough, the rest cut with "…" */
+void kit_tile_cell_paint(cui_ctx *ui, const kit_tile *t, const char *name, cui_rect cell, float size, bool hovered, bool lit);
 void kit_tile_forget(int64_t key);                                  /* the project went */
 void kit_tile_test(int *moving, int *asked);
 /* the projects' Dock along the status bar (batch 14 D3; CUI's dock, steady): tiles that grow under the pointer, within
@@ -134,6 +143,7 @@ void kit_tile_test(int *moving, int *asked);
 typedef struct kit_dock_opts { int _; float size, max_width; bool scroll, hold; float hold_x; } kit_dock_opts;   /* hold: grown about hold_x (a menu open) */
 void kit_dock_begin(cui_ctx *ui, const char *id, const kit_dock_opts *o);
 bool kit_dock_tile(cui_ctx *ui, const kit_tile *t, const char *label);
+void kit_dock_separator(cui_ctx *ui);                /* a thin line between two groups of tiles */
 bool kit_dock_add(cui_ctx *ui, const char *label);   /* a "+" after the tiles (an outlined square, label its tooltip); true when clicked */
 void kit_dock_end(cui_ctx *ui);   /* self test: tiles prepared mid-animation, wakeups asked for, since the last call */
 

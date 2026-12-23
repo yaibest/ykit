@@ -439,6 +439,8 @@ static void paint_dock_add(cui_ctx *ui, cui_rect r, void *user) {
     cui_draw_icon(ui, CUI_ICON_PLUS, box, d * 0.45f, kit_c(p->text_muted));
 }
 
+void kit_dock_separator(cui_ctx *ui) { cui_dock_separator(ui); }
+
 bool kit_dock_add(cui_ctx *ui, const char *label) {
     return cui_dock_item_ex(ui, NULL, label, &(cui_dock_item_opts){ .paint = paint_dock_add });
 }
