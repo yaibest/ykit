@@ -12,7 +12,6 @@
 #include <string.h>
 
 #define PI 3.14159265f
-#define RING_FPS 30.0f   /* the running spinner */
 #define RUN_SPIN_S 1.0f  /* running: the corner spinner's turn */
 
 static tile_book book;   /* each project's last state and its animation (TILE_KEYS) */
@@ -24,15 +23,15 @@ void kit_tile_forget(int64_t key) { tile_forget(&book, key); }
 void kit_tile_prepare(cui_ctx *ui, kit_tile *t) {
     double now = cui_time(ui);
     tile_note(&book, t->key, t->parts, now);
-    bool motion = kit_motion_on() && cui_window_focused(ui);
+    bool motion = kit_anim_on(ui);
     float ft = 0;
     t->fx = motion ? tile_fx_now(&book, t->key, now, &ft) : TILE_FX_NONE;
     t->fx_t = ft;
-    t->clock = motion ? fmod(now, 3600.0) : 0;                    /* the running spinner's turn */
+    t->clock = kit_motion_on() ? kit_anim_time(ui) : 0;           /* the running spinner's turn (stands where it was, the window away) */
     if (!motion) return;
     test_moving += t->fx != TILE_FX_NONE;
     if (t->fx) { cui_request_wakeup(ui, 0); test_asked++; }
-    else if (t->parts & TILE_BIT(TILE_RUNNING)) { cui_request_wakeup(ui, 1.0f / RING_FPS); test_asked++; }
+    else if (t->parts & TILE_BIT(TILE_RUNNING)) { kit_wake_anim(ui, 0); test_asked++; }
 }
 
 static float pop(float t) {   /* 0 to 1, past it a little and back */

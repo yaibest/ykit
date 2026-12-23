@@ -2,18 +2,37 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
-## 0.19.0 (2026-12-23)
+## 0.20.0 (2026-12-23)
+
+Needs CUI with the file manager's browser (yaibest, "File browser: several entries at once").
 
 - `kit_term_host.paste`: the program sees to a paste first (asks about one of several lines), then calls `kit_term_paste`.
 - A terminal under a dialog or a menu does not take the keys (it did, though it only kept the focus): what is typed is
   the dialog's.
+- `kit_file_browser`: `.multi`, `.drag`, `.generation`, `.select`, `.rename` / `.rename_cap`, passed on to CUI's browser:
+  several entries selected, dragged out, renamed in place, the folder read again. Off, nothing changes.
+
+## 0.19.0 (2026-12-23)
+
+Needs CUI with `cui_file_browser_opts.version` (yaibest, 2026-12-23).
+
+- `kit_file_browser_opts.version`: the folder is listed again when it changes, for a lister that learns by itself that
+  the folder changed (another machine's). The rows stay until the answer comes, and the entry selected is kept.
 
 ## 0.18.0 (2026-12-23)
 
-Needs CUI with the file manager's browser (yaibest, "File browser: several entries selected").
+Needs CUI with the caret that stands still in a window without the focus (yaibest, 2026-12-23).
 
-- `kit_file_browser`: `.multi`, `.drag`, `.generation`, `.select`, `.rename` / `.rename_cap`, passed on to CUI's browser:
-  several entries selected, dragged out, renamed in place, the folder read again. Off, nothing changes.
+- Loops (what turns, sweeps or breathes while work goes on) have a clock of their own: `kit_anim_time`, `kit_wake_anim`,
+  `kit_anim_on`, `KIT_ANIM_FPS` (look.h). They run with the Animations setting on and their window in front, at most 30
+  frames a second; otherwise they ask for no frame, stand where they were and go on from there. The loaders, the glow,
+  the sweep, the shimmer, a tab's busy mark, the tiles' spinner and the placeholders' breath use it. A window left behind
+  another while agents work asked for 30 frames a second; now it asks for none (ycode: 29.8 to 0.2 frames/s).
+  **A caller of `kit_paint_loader`, `kit_paint_sweep` or `kit_tool_row_paint` passes `kit_anim_time(ui)`, not
+  `cui_time(ui)`, and asks for frames with `kit_wake_anim`.**
+- `kit_paint_sweep` with the Animations setting off draws the text once (it left a lighter band standing in it);
+  `kit_shimmer` is that sweep (30 frames a second; it was CUI's, at the display's rate).
+- A terminal waiting for its first output no longer asks for frames once "Starting" is in.
 
 ## 0.17.1 (2026-12-22)
 

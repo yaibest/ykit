@@ -1,10 +1,10 @@
 # YKit's dependencies when it is built alone (its CI, its own work outside a ycode checkout); inside ycode, ycode's own
 # copies next to it are used (cmake/deps.cmake). One line each: name, where, the commit. tools/fetch-deps.sh reads it.
 #
-# CUI (the UI library): yaibest's fork, branch yaibest, at the commit this YKit needs (the file manager's browser).
-cui https://github.com/yaibest/CUI.git a8709d467c4b4a40900f1b23e455119c67c767a2
+# CUI (the UI library): yaibest's fork, branch yaibest, at the commit this YKit needs (the file manager's browser, .version, the caret still without the focus).
+cui https://github.com/yaibest/CUI.git 724e77a2ed461b4975deb0d0f859bc6a06223ce5
 # ybase (the terminal's and the editor's base, the gallery's Terminal and Editor pages)
-ybase https://github.com/yaibest/ybase.git aac2b2cd88e45b6c8b545afae079983028ad5c45
+ybase https://github.com/yaibest/ybase.git 9f038273c710b8b2cfc647cb309ece4c05214b63
 # the vendored C libraries ybase needs, from ycode's third_party/ (one copy of each, the bytes ycode ships): libuv
 # 1.53.0 (patched), yyjson 0.13.0, XZ Embedded, Wuffs 0.4's declarations, libghostty-vt's prebuilt libraries
 ycode https://github.com/yaibest/ycode.git 756202e6a7063ee12d79789000df58908419139f

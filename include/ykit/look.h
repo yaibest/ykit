@@ -75,6 +75,15 @@ bool kit_clock_done(cui_ctx *ui, kit_clock c);
 void kit_motion_freeze(double at);                        /* self tests: every clock reads `at` seconds; < 0 off */
 void kit_motion_enable(bool on);                          /* the Animations setting: off, every clock is done as it starts */
 bool kit_motion_on(void);
+/* loops: what turns, sweeps or breathes for as long as work goes on (a running row, a loader, the glow), not a
+ * transition. They run with the Animations setting on and their window in front. Otherwise they ask for no frame and
+ * stand where they were, and go on from there when the window comes back: a painter reads kit_anim_time, never
+ * cui_time, and asks for its next frame with kit_wake_anim. A row that also counts seconds asks for a frame a second
+ * itself (cui_request_wakeup). */
+#define KIT_ANIM_FPS 30.0f                                 /* a loop's most frames a second */
+bool kit_anim_on(cui_ctx *ui);
+double kit_anim_time(cui_ctx *ui);                        /* seconds, 0 to 3600; stands still with them */
+void kit_wake_anim(cui_ctx *ui, float fps);               /* a loop's next frame (at most KIT_ANIM_FPS; 0: that) */
 
 /* ---- painted parts ---- */
 

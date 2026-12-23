@@ -561,7 +561,7 @@ cui_file_browser_result kit_file_browser_ex(cui_ctx *ui, const char *id, char *p
     return cui_file_browser(ui, id, path, cap, .height = o->fill ? CUI_FILL : CUI_PX(o->height > 0 ? o->height : 300), .folders_only = o->folders_only,
                             .filter = o->filter, .names_only = !o->dates && o->folders_only, .no_size = o->folders_only,
                             .no_places = !o->places || o->place_count <= 0, .place_list = o->places, .place_list_count = o->place_count,
-                            .hidden = o->hidden, .list = o->list, .list_user = o->list_user, .max_entries = o->max_entries,
+                            .hidden = o->hidden, .list = o->list, .list_user = o->list_user, .max_entries = o->max_entries, .version = o->version,
                             .waiting = folder_browser_waiting, .multi = o->multi, .drag = o->drag, .generation = o->generation,
                             .select = o->select, .rename = o->rename, .rename_cap = o->rename_cap);
 }
