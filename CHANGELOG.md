@@ -2,7 +2,7 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
-## 0.20.0 (2026-12-23)
+## 0.22.0 (2026-12-23)
 
 Needs CUI with the file manager's browser (yaibest, "File browser: several entries at once").
 
@@ -11,6 +11,20 @@ Needs CUI with the file manager's browser (yaibest, "File browser: several entri
   the dialog's.
 - `kit_file_browser`: `.multi`, `.drag`, `.generation`, `.select`, `.rename` / `.rename_cap`, passed on to CUI's browser:
   several entries selected, dragged out, renamed in place, the folder read again. Off, nothing changes.
+
+## 0.21.0 (2026-12-23)
+
+Needs CUI with `cui_markdown_opts.code_link` and `cui_strings.alert` (yaibest, 2026-12-23).
+
+- **`kit_card_body` and `kit_msg_card` take the body's Markdown options (`md`, a `cui_markdown_opts`) in place of
+  `code_block` and `code_user`**: a program's code links and read only tasks hold in a card too. Size and color stay YKit's.
+- The names of Markdown's alerts ("> [!NOTE]") in English and Chinese.
+
+## 0.20.0 (2026-12-23)
+
+- `kit_tile` for a group of projects: `group` with `mini[]` (its first few as small squares), `stack` (one project's tile
+  standing for its group), `chevron` (it opens a menu). `kit_tile_cell_paint`: a tile with its name on two lines under it,
+  for a grid. `kit_dock_separator`. A tile without them is drawn as before.
 
 ## 0.19.0 (2026-12-23)
 

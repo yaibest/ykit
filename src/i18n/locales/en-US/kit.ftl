@@ -73,6 +73,12 @@ kit-prev-month = Previous month
 kit-next-month = Next month
 # a Markdown <details> with no <summary>
 kit-details = Details
+# a Markdown alert's name ("> [!NOTE]")
+kit-alert-note = Note
+kit-alert-tip = Tip
+kit-alert-important = Important
+kit-alert-warning = Warning
+kit-alert-caution = Caution
 # a diff's folded rows; %d is the count (CUI replaces it)
 kit-unchanged-line = 1 unchanged line
 kit-unchanged-lines = %d unchanged lines

@@ -71,6 +71,12 @@ static void paint_tiles(cui_ctx *ui, cui_rect r, void *user) {
     for (int i = 0; i < 5; i++) kit_tile_paint(ui, &p->t[i], (cui_rect){ r.x + 8 + (float)i * 64, r.y + 8, 40, 40 });
 }
 
+static void paint_cells(cui_ctx *ui, cui_rect r, void *user) {   /* tiles with their names, in a grid */
+    static const char *const names[3] = { "ykit", "agent-platform-console", "a_name_too_long_for_two_lines_of_it" };
+    const tiles_paint *p = user;
+    for (int i = 0; i < 3; i++) kit_tile_cell_paint(ui, &p->t[i + 1], names[i], (cui_rect){ r.x + (float)i * 92, r.y, 88, 98 }, 48, i == 1, i == 2);
+}
+
 static void paint_avatars(cui_ctx *ui, cui_rect r, void *user) {
     (void)user;
     kit_avatar a[4] = { { true, 0, "R", "" }, { true, 3, "\xe6\x96\x87", "" }, { true, 6, "", "demo" }, { true, 8, "Q", "" } };
@@ -117,10 +123,20 @@ static void page_data(cui_ctx *ui, gallery *g) {
             kit_tile_prepare(ui, t);
         }
         kit_painted(ui, "g-tiles", CUI_PX(5 * 64 + 8), CUI_PX(56), paint_tiles, &tp, sizeof tp);
-        kit_dock_begin(ui, "g-dock", &(kit_dock_opts){ .size = 36, .max_width = 420 });
+        kit_dock_begin(ui, "g-dock", &(kit_dock_opts){ .size = 36, .max_width = 460 });
         for (int i = 0; i < 5; i++) kit_dock_tile(ui, &tp.t[i], letters[i]);
+        kit_dock_separator(ui);
+        kit_tile gt = tp.t[0];   /* a group: small squares; one standing for its group; one that opens a menu */
+        gt.key = 110; gt.active = false; gt.group = true; gt.nmini = 3;
+        for (int i = 0; i < 3; i++) gt.mini[i].color = 1 + i * 2;
+        kit_dock_tile(ui, &gt, NULL);
+        gt = tp.t[1]; gt.key = 111; gt.parts = 0; gt.stack = gt.active = gt.bar = true;
+        kit_dock_tile(ui, &gt, NULL);
+        gt = tp.t[2]; gt.key = 112; gt.look = KIT_TILE_PLAIN; gt.chevron = true;
+        kit_dock_tile(ui, &gt, NULL);
         kit_dock_add(ui, G(tip_add));
         kit_dock_end(ui);
+        kit_painted(ui, "g-cells", CUI_PX(3 * 92), CUI_PX(100), paint_cells, &tp, sizeof tp);
     }
     BOX(ui, G(data_avatars)) { kit_painted(ui, "g-avatars", CUI_PX(4 * 44 + 8), CUI_PX(40), paint_avatars, NULL, 0); }
 }
@@ -388,7 +404,7 @@ static void page_agent(cui_ctx *ui, gallery *g) {
     BOX(ui, G(agent_reply_actions)) {
         const char *reply = G(agent_card_body);
         const char *link = NULL;
-        if (kit_card_body(ui, "g-body", reply, strlen(reply), g->body_open, NULL, NULL, &link)) {   /* (a body alone, folded) */
+        if (kit_card_body(ui, "g-body", reply, strlen(reply), g->body_open, NULL, &link)) {   /* (a body alone, folded) */
             if (kit_link(ui, "g-body-fold", g->body_open ? G(agent_less) : G(agent_more))) g->body_open = !g->body_open;
         }
         cui_row(ui, .gap = 6, .align = CUI_ALIGN_CENTER) {

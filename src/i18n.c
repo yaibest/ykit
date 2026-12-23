@@ -333,6 +333,11 @@ void kit_tr_cui_strings(struct cui_ctx *ui) {
         t.prev_month = K(prev_month);
         t.next_month = K(next_month);
         t.details = K(details);
+        t.alert[0] = K(alert_note);
+        t.alert[1] = K(alert_tip);
+        t.alert[2] = K(alert_important);
+        t.alert[3] = K(alert_warning);
+        t.alert[4] = K(alert_caution);
         t.unchanged_line = K(unchanged_line);
         t.unchanged_lines = K(unchanged_lines);
         t.files_back = K(files_back);
