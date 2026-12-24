@@ -37,7 +37,8 @@ typedef struct {
     bool (*paste)(void *u, const char *text);
 } kit_term_host;
 
-/* how it looks this frame and what its menu says (the program's words and keys: kit_menu_item's .keys) */
+/* how it looks this frame and what its menu says (the program's words and keys: kit_menu_item's .keys; off macOS the
+ * terminal's own are said for copy, paste and select all: Ctrl+Shift+C, V, A, on Windows Ctrl+C with a selection) */
 typedef struct {
     cui_font face;
     float size;

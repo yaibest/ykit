@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.25.1 (2026-12-24)
+
+- **The terminal on Windows copies with Ctrl+C while something is selected** (Windows Terminal's rule): the selection goes
+  with it, and the next Ctrl+C interrupts the program as before. It used to interrupt and lose the selection.
+  Ctrl+Shift+C copies as before.
+- The terminal's menu says the keys that work in it off macOS (Ctrl+Shift+V, not the program's Ctrl+V).
+
 ## 0.25.0 (2026-12-24)
 
 - **The grip that drags a section's height is a part of its own** (`kit_grip`, `kit_grip_height`, `kit_grip_strip`,

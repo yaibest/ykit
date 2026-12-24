@@ -544,6 +544,22 @@ static void paste(ui_term *x, cui_ctx *ui) {
 
 void kit_term_paste(kit_term *x, const char *text) { if (x->started) paste_text(x, text); }
 
+#ifdef _WIN32
+#define OWN_COPY "Ctrl+C"
+static bool g_copied;   /* Ctrl+C copied, and is not up yet */
+#else
+#define OWN_COPY "Ctrl+Shift+C"
+#endif
+/* the menu's text for one of the terminal's own keys; NULL: the program's (macOS, or a program that shows none) */
+static const char *own_keys(int program, const char *own) {
+#ifdef __APPLE__
+    (void)program; (void)own;
+    return NULL;
+#else
+    return program ? own : NULL;
+#endif
+}
+
 /* Owns keys and text while the terminal has focus; everything else (and
  * Cmd/Super shortcuts other than paste) goes on to CUI. */
 static bool input_hook(cui_ctx *ui, const cui_input_event *e, void *user) {
@@ -552,12 +568,24 @@ static bool input_hook(cui_ctx *ui, const cui_input_event *e, void *user) {
     if (!x || !x->started) return false;
     if (e->kind == CUI_INPUT_KEY) {
         g_last_mods = e->mods;
+#ifdef _WIN32
+        if (e->key != CUI_KEY_C || !e->down) g_copied = false;
+#endif
         if (!e->down) return false;
-        /* the clipboard: ⌘C ⌘V ⌘A on macOS; elsewhere Ctrl+Shift+C/V/A (Ctrl+C is the shell's) */
+        /* the clipboard: ⌘C ⌘V ⌘A on macOS; elsewhere Ctrl+Shift+C/V/A (Ctrl+C is the shell's). On Windows Ctrl+C copies
+         * too while something is selected, as in Windows Terminal: the selection goes with it, so the next one is the
+         * shell's. Held down it repeats: that is still the copy, not an interrupt */
 #ifdef __APPLE__
         bool clip_mods = (e->mods & (CUI_MOD_SUPER | CUI_MOD_CTRL | CUI_MOD_ALT)) == CUI_MOD_SUPER;
 #else
-        bool clip_mods = (e->mods & (CUI_MOD_CTRL | CUI_MOD_SHIFT | CUI_MOD_ALT | CUI_MOD_SUPER)) == (CUI_MOD_CTRL | CUI_MOD_SHIFT);
+        int held = e->mods & (CUI_MOD_CTRL | CUI_MOD_SHIFT | CUI_MOD_ALT | CUI_MOD_SUPER);
+        bool clip_mods = held == (CUI_MOD_CTRL | CUI_MOD_SHIFT);
+#endif
+#ifdef _WIN32
+        if (held == CUI_MOD_CTRL && e->key == CUI_KEY_C) {
+            if (g_copied) return true;
+            if (copy_selection(x, ui)) { clear_selection(x); g_copied = true; return true; }
+        }
 #endif
         if (clip_mods) {
             if (e->key == CUI_KEY_V) { clear_selection(x); paste(x, ui); return true; }
@@ -1070,11 +1098,12 @@ void kit_term_view(cui_ctx *ui, kit_term *x, float height, const kit_term_look *
     x->ch = ch;
     kit_context_menu(ui, "term-menu") {
         bool any = has_selection(x);
-        if (kit_menu_item(ui, look->copy, .keys = look->copy_keys, .disabled = !any)) copy_selection(x, ui);
-        if (kit_menu_item(ui, look->paste, .keys = look->paste_keys, .disabled = !x->started)) { clear_selection(x); paste(x, ui); }
+        /* (off macOS the terminal's keys are its own, input_hook's: not the program's Ctrl+C, Ctrl+V, Ctrl+A) */
+        if (kit_menu_item(ui, look->copy, .keys = look->copy_keys, .shortcut = own_keys(look->copy_keys, OWN_COPY), .disabled = !any)) copy_selection(x, ui);
+        if (kit_menu_item(ui, look->paste, .keys = look->paste_keys, .shortcut = own_keys(look->paste_keys, "Ctrl+Shift+V"), .disabled = !x->started)) { clear_selection(x); paste(x, ui); }
         if (look->translate && kit_menu_item(ui, look->translate, .keys = look->translate_keys, .disabled = !any)) translate_selection(x, ui);
         kit_menu_separator(ui);
-        if (kit_menu_item(ui, look->select_all, .keys = look->select_all_keys)) select_all(x);
+        if (kit_menu_item(ui, look->select_all, .keys = look->select_all_keys, .shortcut = own_keys(look->select_all_keys, "Ctrl+Shift+A"))) select_all(x);
     }
     /* size: from the canvas as laid out last frame */
     int cols = (int)((r.rect.w - TERM_PAD * 2) / cw), rows = (int)((r.rect.h - TERM_PAD) / ch);
