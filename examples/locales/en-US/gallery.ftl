@@ -244,7 +244,7 @@ g-layout-rest = The rest of the space, filled.
 g-layout-stack = A column's sections
 g-layout-sec-threads = Threads
 g-layout-sec-title = A titled section
-g-layout-sec-drag = Its height is dragged by its top edge.
+g-layout-sec-drag = Its height is dragged by its foot; two clicks there give it back.
 g-layout-sec-files = Files
 g-layout-sec-rest = It takes the rest of the column.
 

@@ -2,6 +2,14 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.25.0 (2026-12-24)
+
+- **The grip that drags a section's height is a part of its own** (`kit_grip`, `kit_grip_height`, `kit_grip_strip`,
+  `kit_grip_lit`), for a part that is not a section. Two clicks on it give the height back to the caller (`*drag` 0), and a
+  click alone sets nothing.
+- `kit_stack_section.grip_plain`: a foot's grip with no line until the pointer is on it. A `KIT_SEC_TITLE` section with
+  `KIT_SEC_DRAG` is dragged by its foot (it was not dragged at all). A foot's grip folds with its section.
+
 ## 0.24.0 (2026-12-23)
 
 Needs ybase 0.6.0 (`text/mdedit.h`).

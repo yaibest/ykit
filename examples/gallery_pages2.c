@@ -205,7 +205,7 @@ static void page_layout(cui_ctx *ui, gallery *g) {
                 kit_stack_section_end(ui);
             }
             if (kit_stack_section_begin(ui, &(kit_stack_section){ .look = KIT_SEC_TITLE, .title = G(layout_sec_title), .tools = sec_tools, .user = "g-sec2-tools",
-                                                                   .height = KIT_SEC_DRAG, .h = g->sec_h > 0 ? g->sec_h : 80, .grip_id = "g-sec2-grip",
+                                                                   .height = KIT_SEC_DRAG, .h = g->sec_h > 0 ? g->sec_h : 80, .grip_id = "g-sec2-grip", .grip_foot = true,
                                                                    .drag = &g->sec_h, .min = 40, .most = 160 })) {
                 cui_box(ui, .pad_x = 18, .pad_y = 4) { kit_text(ui, G(layout_sec_drag), .tone = KIT_TONE_MUTED, .fill = true); }
                 kit_stack_section_end(ui);
@@ -216,6 +216,12 @@ static void page_layout(cui_ctx *ui, gallery *g) {
                 kit_stack_section_end(ui);
             }
         }
+        kit_grip gr = { .id = "g-grip", .look = KIT_GRIP_PLAIN, .h = g->grip_h > 0 ? g->grip_h : 40, .min = 24, .most = 90, .drag = &g->grip_h };   /* the grip by itself */
+        gr.h = kit_grip_height(ui, &gr);
+        cui_box(ui, .width = CUI_FILL, .height = CUI_PX(gr.h), .pad = 8, .radius = 6, .bg = kit_c(kit_grip_lit(ui, &gr) ? kit_pal()->hover : kit_pal()->group_bg)) {
+            kit_text(ui, G(layout_sec_drag), .tone = KIT_TONE_MUTED, .fill = true);
+        }
+        kit_grip_strip(ui, &gr);
     }
 }
 

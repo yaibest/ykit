@@ -238,7 +238,7 @@ g-layout-rest = 剩下的空间，填满。
 g-layout-stack = 一列的区块
 g-layout-sec-threads = 会话
 g-layout-sec-title = 带标题的区块
-g-layout-sec-drag = 拖它的上边改高度。
+g-layout-sec-drag = 拖它的下边改高度；在那里双击恢复原来的高度。
 g-layout-sec-files = 文件
 g-layout-sec-rest = 占满这一列剩下的部分。
 

@@ -40,7 +40,7 @@ typedef struct gallery {
     cui_texture picture;         /* a made-up picture (gallery_setup), 0 none */
     char fb_path[256];
     bool split_open, sec_open[1], sec_closed, card_open;
-    float split_w, sec_h;
+    float split_w, sec_h, grip_h;
     int choice, chip, big_select;
     char draft[256];
     cui_rect composer_at;        /* where the composer was laid out (its lists float above it next frame) */
