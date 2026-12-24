@@ -9,6 +9,8 @@
   click alone sets nothing.
 - `kit_stack_section.grip_plain`: a foot's grip with no line until the pointer is on it. A `KIT_SEC_TITLE` section with
   `KIT_SEC_DRAG` is dragged by its foot (it was not dragged at all). A foot's grip folds with its section.
+- A small tile (`kit_tile.bar`, under 30) that is the current one is drawn smaller, its ring within its own room: in the
+  Dock's scrolling row the ring was cut off above and below.
 
 ## 0.24.0 (2026-12-23)
 

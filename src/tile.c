@@ -200,6 +200,7 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
         box.x += d * 0.08f * sinf(t->fx_t * 4 * 2 * PI) * (1 - t->fx_t);
     }
     float press = 1 - 0.14f * t->press;
+    if (t->active && t->bar && d < 30) press *= 1 - 5 / fmaxf(d, 10);
     if (press < 1) { float n = d * press; box = (cui_rect){ box.x + (d - n) / 2, box.y + (d - n) / 2, n, n }; d = n; }
     cui_vec2 c = { box.x + d / 2, box.y + d / 2 };
     float rad = d * 0.28f;
@@ -212,7 +213,7 @@ void kit_tile_paint(cui_ctx *ui, const kit_tile *t, cui_rect r) {
     int ask = tile_top(t->parts & TILE_ASKS), result = tile_top(t->parts & TILE_RESULTS);
     float run_k = running ? (t->fx == TILE_FX_RING_IN ? t->fx_t : 1) : 0;
     /* the bottom Dock (12-14): a short bar under it, in the room under the tiles (its scrolling row of small tiles clips
-     * there: the ring, as the rail's) */
+     * there: the ring, as the rail's, the tile smaller so that it is within the row) */
     bool bar = t->active && t->bar && d >= 30;
     if (t->active && !bar) cui_draw_rect_border(ui, around, CUI_CORNERS(rad + o), (cui_color){ 0 }, kit_c(p->text), d >= 30 ? 1.5f : 1.2f);
     if (bar) {
