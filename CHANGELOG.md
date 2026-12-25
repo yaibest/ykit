@@ -2,6 +2,15 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.26.0 (2026-12-25)
+
+Needs CUI's `cui_window_visible`.
+
+- **Loops go on in a window beside the one in use** (`kit_anim_on`, `kit_anim_time`, `kit_wake_anim`): they stopped as soon
+  as the window lost the focus, though it was on screen, and looked stuck. Now they stop only when nobody can see the
+  window (minimized, hidden, on macOS wholly covered too). Without the focus they ask for at most `KIT_ANIM_AWAY_FPS`
+  (15) frames a second.
+
 ## 0.25.1 (2026-12-24)
 
 - **The terminal on Windows copies with Ctrl+C while something is selected** (Windows Terminal's rule): the selection goes

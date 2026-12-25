@@ -1,5 +1,6 @@
-/* Loops (look.h): with the window in front they move and ask for at most 30 frames a second; with another in front, or the
- * Animations setting off, they ask for none, stand where they were, and go on from there. */
+/* Loops (look.h): with the window in front they move and ask for at most 30 frames a second, seen beside the one with the
+ * focus for at most 15; with nobody seeing it, or the Animations setting off, they ask for none, stand where they were,
+ * and go on from there. */
 #include <ykit/kit.h>
 #include <ykit/look.h>
 #include <cui/cui.h>
@@ -35,7 +36,13 @@ int main(void) {
     CHECK(at > before + 0.03 && at < before + 0.04);
     CHECK(wake > 0.03f && wake < 0.04f);
 
-    cui_input_focus(ui, false);   /* another window */
+    cui_input_focus(ui, false);   /* another window beside it: they go on, seldomer */
+    before = at;
+    frame(ui, 1.0f / 15);
+    CHECK(at > before + 0.06 && at < before + 0.07);
+    CHECK(wake > 0.06f && wake < 0.07f);
+
+    cui_input_visible(ui, false);   /* covered, minimized */
     double away = at;
     frame(ui, 1);
     CHECK(at == away && wake < 0);

@@ -18,12 +18,12 @@ bool kit_motion_on(void) { return !off; }
 
 /* Loops (look.h): their clock runs only while they may move. Each window's own: seen at every call, it moves on by the
  * time since the last one, unless they stood still then or now. A window built seldom counts the gap it was away for
- * only when it was in front at both ends, at most LOOP_GAP of it. */
+ * only when it was seen at both ends, at most LOOP_GAP of it. */
 #define LOOP_GAP 0.25
 #define LOOP_WINDOWS 4      /* a fifth takes the first's place: its loops start over, nothing else */
 static struct { const cui_ctx *ui; double seen, clock; bool ran; } loops[LOOP_WINDOWS];
 
-bool kit_anim_on(cui_ctx *ui) { return !off && cui_window_focused(ui); }
+bool kit_anim_on(cui_ctx *ui) { return !off && cui_window_visible(ui); }
 
 double kit_anim_time(cui_ctx *ui) {
     int k = 0;
@@ -45,7 +45,8 @@ double kit_anim_time(cui_ctx *ui) {
 }
 
 void kit_wake_anim(cui_ctx *ui, float fps) {
-    if (kit_anim_on(ui)) cui_request_wakeup(ui, 1.0f / (fps > 0 && fps < KIT_ANIM_FPS ? fps : KIT_ANIM_FPS));
+    float most = cui_window_focused(ui) ? KIT_ANIM_FPS : KIT_ANIM_AWAY_FPS;
+    if (kit_anim_on(ui)) cui_request_wakeup(ui, 1.0f / (fps > 0 && fps < most ? fps : most));
 }
 
 kit_clock kit_clock_start(cui_ctx *ui, float duration) {

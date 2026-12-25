@@ -4,7 +4,7 @@
  * looked cheap; 12-11: no halo, no blurred band); an ask in its top
  * corner, the error's "!" or the waiting count's badge (12-11: still, no breathing glow); to review in its bottom corner, a dot
  * (12-11: "not seen" went into it). A part coming on plays once (tilefx.c): a shake, a pop, the spinner fading in (waiting: nothing, 12-11).
- * Animations off, or the window not in front: the lasting ones still, and no wakeups for them. */
+ * Animations off, or the window not to be seen: the lasting ones still, and no wakeups for them. */
 #include "kit_internal.h"
 #include "ykit/tilefx.h"
 #include <ctype.h>
@@ -27,7 +27,7 @@ void kit_tile_prepare(cui_ctx *ui, kit_tile *t) {
     float ft = 0;
     t->fx = motion ? tile_fx_now(&book, t->key, now, &ft) : TILE_FX_NONE;
     t->fx_t = ft;
-    t->clock = kit_motion_on() ? kit_anim_time(ui) : 0;           /* the running spinner's turn (stands where it was, the window away) */
+    t->clock = kit_motion_on() ? kit_anim_time(ui) : 0;           /* the running spinner's turn (stands where it was, the window not seen) */
     if (!motion) return;
     test_moving += t->fx != TILE_FX_NONE;
     if (t->fx) { cui_request_wakeup(ui, 0); test_asked++; }
