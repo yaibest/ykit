@@ -14,6 +14,17 @@ kit-time-pick = Pick a time
 kit-date-pick = Pick a date
 kit-hour = Hour
 kit-minute = Minute
+# names and values (kit_pairs): the empty fields, a stored value not shown, the buttons, what is wrong with a line
+kit-pairs-name = Name
+kit-pairs-value = Value
+kit-pairs-kept = Unchanged
+kit-pairs-add = Add
+kit-pairs-remove = Remove
+kit-pairs-nameless = A name is missing
+kit-pairs-bad = “{ $name }” cannot be a name
+kit-pairs-twice = “{ $name }” is there twice
+kit-pairs-many = { $n } at most
+kit-pairs-again = The name is another: type its value again
 # a duration over a minute (kit_duration_text; under a minute it is "45s")
 kit-elapsed = { $m }m { $s }s
 # a folding section's counts beside its title (ykit/stack.h)

@@ -72,6 +72,7 @@ enum {
     GT_chip_model,
     GT_controls_check,
     GT_controls_narrow,
+    GT_controls_pairs,
     GT_controls_range,
     GT_controls_segmented,
     GT_controls_select,

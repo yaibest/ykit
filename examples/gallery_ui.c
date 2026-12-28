@@ -37,6 +37,9 @@ int gallery_lang_find(const char *tag) {
     return -1;
 }
 
+static kit_pair_list pairs;   /* (the values are on the heap: one gallery at a time, freed when it begins again) */
+kit_pair_list *gallery_pairs(void) { return &pairs; }
+
 void gallery_init(gallery *g) {
     memset(g, 0, sizeof *g);
     g->page = GP_LANGUAGE;
@@ -57,6 +60,11 @@ void gallery_init(gallery *g) {
     g->menu_color = 2;
     g->wrap = true;
     g->range = (cui_date_range){ { 2026, 12, 1 }, { 2026, 12, 21 } };
+    kit_pairs_clear(&pairs);
+    kit_pairs_add(&pairs, "OPENAI_BASE_URL", "https://api.example.com/v1");
+    kit_pairs_add(&pairs, "DEMO_API_KEY", "sk-demo-0000");
+    kit_pairs_add_kept(&pairs, "STORED_TOKEN", "");
+    kit_pairs_add(&pairs, "OPENAI_BASE_URL", "https://again.example.com");
     g->minutes = 9 * 60 + 30;
     g->date = (cui_date){ 2026, 12, 31 };
     g->days = 0x2a;   /* Monday, Wednesday, Friday */

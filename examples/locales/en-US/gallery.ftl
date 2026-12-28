@@ -124,6 +124,7 @@ g-check-one = Remember this
 g-check-two = Every time
 g-check-three = Not now
 g-controls-when = A time, a date, the days of a week
+g-controls-pairs = Names and values
 g-controls-range = A date range
 g-range-text = 1 Dec – 21 Dec
 g-range-week = The last 7 days

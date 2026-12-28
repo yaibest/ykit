@@ -10,6 +10,9 @@
   words: `kit-cancel`, `kit-confirm`.
 - **A time, a date and the days of a week** (`kit_time_field`, `kit_date_field`, `kit_weekdays`): typed or picked, what is
   typed read leniently (`kit_time_parse`, `kit_date_parse`) and written back in one form.
+- **Names and values, a line each** (`kit_pairs`, `kit_pair_list`): variables or headers, each with its field and value; a
+  name twice, not one, or missing is said under its line; secrets in dots with an eye; a stored value the program has not
+  here stays as it was until typed again (`kit_pairs_add_kept`); lines pasted become rows (`kit_pairs_add_lines`).
 - `kit_test_press`: a self test presses the next button, link or icon button by its id or label.
 
 ## 0.27.1 (2026-12-28)

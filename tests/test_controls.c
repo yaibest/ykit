@@ -165,6 +165,89 @@ static void test_when(void) {
     CHECK(days == 1u << 1);
 }
 
+/* ---- kit_pairs ---- */
+
+static kit_pair_list list;
+static bool pairs_wrong, any_case;
+static char sep = '=';
+static const char *clip_text = "";
+static const char *clip_get(void *u) { (void)u; return clip_text; }
+static bool no_space(const char *n) { return !strchr(n, ' '); }
+static bool a_key(const char *n, const char *v) { (void)v; return strstr(n, "KEY") != NULL; }
+static void pairs_page(void) {
+    cui_column(ui, .pad = 20, .gap = 8, .width = CUI_FILL) kit_pairs(ui, "p", &list, .sep = sep, .valid = no_space, .secret = a_key, .any_case = any_case, .wrong = &pairs_wrong, .most = 6);
+}
+static cui_rect pair_at(int i, const char *what) {
+    cui_push_id(ui, "p"); cui_push_id_int(ui, (int)list.v[i]->id);
+    cui_rect r = cui_get_rect(ui, cui_make_id(ui, what));
+    cui_pop_id(ui); cui_pop_id(ui);
+    return r;
+}
+static bool is(int i, const char *name, const char *value) { return i < list.n && !strcmp(list.v[i]->name, name) && !strcmp(list.v[i]->value, value); }
+static void paste(void) { cui_input_key(ui, CUI_KEY_V, true, CUI_MOD_PRIMARY); frame(); cui_input_key(ui, CUI_KEY_V, false, 0); cui_input_key(ui, CUI_KEY_NONE, false, 0); settle(); }
+
+static void test_pairs(void) {
+    /* the text of them */
+    CHECK(kit_pairs_add_lines(&list, "# a note\r\nexport A=1\r\n\n  B = \"two words\"  \nno sign\n=nameless\nC=x=y\nD='", '=') == 5);
+    CHECK(list.n == 5 && is(0, "A", "1") && is(1, "B", "two words") && is(2, "no sign", "") && is(3, "C", "x=y") && is(4, "D", "'"));
+    kit_pairs_clear(&list);
+    CHECK(kit_pairs_add_lines(&list, "Authorization:Bearer a:b\nX-One:  1\n#x: y", ':') == 3 && is(0, "Authorization", "Bearer a:b") && is(1, "X-One", "1") && is(2, "#x", "y"));
+    kit_pairs_clear(&list);
+    for (int i = 0; i < KIT_PAIRS_MAX; i++) CHECK(kit_pairs_add(&list, "N", "v") != NULL);
+    CHECK(!kit_pairs_add(&list, "N", "v") && kit_pairs_add_lines(&list, "A=1", '=') == 0 && list.n == KIT_PAIRS_MAX);
+    kit_pairs_clear(&list);
+    static char big[3 * KIT_PAIR_VALUE];
+    memset(big, 'v', sizeof big - 1);
+    CHECK(kit_pairs_add(&list, big, big) && strlen(list.v[0]->value) == sizeof big - 1 && strlen(list.v[0]->name) == KIT_PAIR_NAME - 1);   /* a value is never cut */
+    kit_pairs_clear(&list);
+    /* typed: "NAME=" goes on to the value; Enter makes the next row */
+    build = pairs_page;
+    settle();
+    CHECK(list.n == 1 && kit_pair_blank(list.v[0]) && !pairs_wrong);
+    click(pair_at(0, "name"));
+    cui_input_text(ui, "ONE"); settle();
+    cui_input_text(ui, "="); settle();
+    cui_input_text(ui, "1=1"); settle();
+    CHECK(is(0, "ONE", "1=1"));
+    key(CUI_KEY_ENTER); settle();
+    CHECK(list.n == 2 && kit_pair_blank(list.v[1]));
+    key(CUI_KEY_ENTER); settle();
+    CHECK(list.n == 2);              /* one blank row at a time */
+    cui_input_text(ui, "one"); settle();
+    CHECK(is(1, "one", "") && !pairs_wrong);
+    any_case = true; settle();
+    CHECK(pairs_wrong);
+    any_case = false; settle();
+    cui_input_text(ui, " x"); settle();
+    CHECK(pairs_wrong);              /* not a name */
+    click(pair_at(0, "value")); settle();
+    click(pair_at(1, "value")); cui_input_text(ui, "v"); settle();
+    unsigned second = list.v[1]->id;
+    kit_test_press("Remove", 0); settle();
+    CHECK(list.n == 1 && list.v[0]->id == second && is(0, "one x", "v"));
+    kit_test_press("Remove", 0); settle();
+    CHECK(list.n == 1 && kit_pair_blank(list.v[0]) && !pairs_wrong);   /* a line to write in is left */
+    /* lines pasted into an empty name */
+    clip_text = "KEY=abc\nURL=https://a.b/c?d=e\n# no\nMORE=1\n";
+    click(pair_at(0, "name")); paste();
+    CHECK(list.n == 3 && is(0, "KEY", "abc") && is(1, "URL", "https://a.b/c?d=e") && is(2, "MORE", "1"));
+    /* as many as there may be */
+    for (int i = 0; i < 9; i++) { kit_test_press("add", 0); settle(); kit_pair *last = list.v[list.n - 1]; if (!last->name[0]) snprintf(last->name, sizeof last->name, "N%d", i); settle(); }
+    CHECK(list.n == 6 && !pairs_wrong);
+    kit_pairs_add(&list, "SEVENTH", "7"); settle();
+    CHECK(pairs_wrong);
+    kit_pairs_clear(&list);
+    /* one kept: until it is typed again; renamed, its value is asked for */
+    kit_pairs_add_kept(&list, "TOKEN", "...9f3a"); settle();
+    CHECK(kit_pair_kept(list.v[0]) && !pairs_wrong && !list.v[0]->value[0]);
+    click(pair_at(0, "name")); cui_input_text(ui, "S"); settle();
+    CHECK(strlen(list.v[0]->name) == 6 && !kit_pair_kept(list.v[0]) && pairs_wrong);
+    click(pair_at(0, "value")); cui_input_text(ui, "n"); settle();
+    CHECK(!kit_pair_kept(list.v[0]) && !pairs_wrong && !strcmp(list.v[0]->value, "n"));
+    kit_pairs_clear(&list);
+    CHECK(list.n == 0 && !list.v);
+}
+
 int main(void) {
     cui_sw_renderer *sw = cui_sw_create();
     ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -173,6 +256,8 @@ int main(void) {
     cui_input_focus(ui, true);
     test_confirm();
     test_when();
+    cui_set_platform(ui, &(cui_platform_iface){ .get_clipboard = clip_get });
+    test_pairs();
     cui_destroy(ui);
     cui_sw_destroy(sw);
     printf("%s: controls\n", fails ? "FAIL" : "ok");

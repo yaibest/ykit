@@ -4,6 +4,7 @@
 #ifndef YKIT_GALLERY_UI_H
 #define YKIT_GALLERY_UI_H
 
+#include <ykit/kit.h>
 #include <cui/cui.h>
 #include <ykit/i18n.h>
 #include <stdbool.h>
@@ -59,6 +60,7 @@ typedef struct gallery {
 } gallery;
 
 void gallery_init(gallery *g);
+kit_pair_list *gallery_pairs(void);   /* the Controls page's names and values */
 /* once with the context, before the first frame: the look, a CJK font for the Chinese and Japanese text (the system's,
  * when there is one), the gallery's pack for YKit (Japanese), then the language, theme and host g asks for */
 void gallery_setup(cui_ctx *ui, gallery *g);

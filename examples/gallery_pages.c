@@ -363,6 +363,9 @@ static void page_buttons(cui_ctx *ui, gallery *g) {
 
 /* ---- Controls ---- */
 
+static bool pair_secret(const char *name, const char *value) { (void)value; return strstr(name, "KEY") != NULL; }
+static bool pair_name(const char *name) { return !strchr(name, ' '); }
+
 static void page_controls(cui_ctx *ui, gallery *g) {
     DEMO(ui, G(controls_switch)) {
         cui_row(ui, .gap = 16, .align = CUI_ALIGN_CENTER) {
@@ -382,6 +385,9 @@ static void page_controls(cui_ctx *ui, gallery *g) {
             cui_box(ui, .width = CUI_PX(170)) { kit_date_field(ui, "g-date", &g->date); }
             kit_weekdays(ui, "g-days", &g->days);
         }
+    }
+    DEMO(ui, G(controls_pairs)) {
+        cui_box(ui, .width = CUI_FILL, .max_width = 520) kit_pairs(ui, "g-pairs", gallery_pairs(), .hints = "NAME=value", .secret = pair_secret, .valid = pair_name);
     }
     DEMO(ui, G(controls_stepper)) { kit_stepper(ui, "g-step", &g->stepper, 9, 24, 1); }
     const char *seg[4] = { G(seg_day), G(seg_week), G(seg_month), G(seg_year) };

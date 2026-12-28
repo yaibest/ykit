@@ -472,6 +472,54 @@ bool kit_weekdays(cui_ctx *ui, const char *id, unsigned *days);
 bool kit_time_parse(const char *s, int *minutes);
 bool kit_date_parse(const char *s, cui_date today, cui_date *out);
 
+/* ---- names and values (pairs.c) ---- */
+
+/* A list of names and values, a line each: a process's variables, a request's headers. The program's, zeroed at first;
+ * filled with kit_pairs_add, edited with kit_pairs, read from v[0 .. n) (blank rows, kit_pair_blank, are to be skipped),
+ * emptied with kit_pairs_clear (the values are wiped: they may be keys).
+ *
+ *     static kit_pair_list env;
+ *     bool wrong;
+ *     kit_pairs(ui, "env", &env, .valid = name_ok, .secret = is_secret, .wrong = &wrong);
+ *     if (kit_button(ui, "save", "Save", KIT_BUTTON_PRIMARY, !wrong)) save(&env);
+ *
+ * A value the program does not have here (a stored key) is added with kit_pairs_add_kept: its field shows the hint until
+ * something is typed, and kit_pair_kept says it is to stay as it was. Renamed, it is no longer that: its value is asked for. */
+#define KIT_PAIRS_MAX 256            /* rows; past it kit_pairs_add gives NULL and "Add" does nothing */
+#define KIT_PAIR_NAME 256            /* a name's bytes with its end; longer is cut */
+#define KIT_PAIR_VALUE (8 * 1024 + 1)   /* a value's, with its end: what can be typed (one given longer keeps its length) */
+typedef struct kit_pair {
+    char name[KIT_PAIR_NAME];
+    char *value;                     /* never NULL in the list */
+    size_t cap;
+    char was[KIT_PAIR_NAME], hint[64];   /* a kept one: its name when it was added, what is shown for its value */
+    unsigned id;
+    bool built;                      /* (pairs.c: it has been on screen; what waits to be freed) */
+    struct kit_pair *next;
+} kit_pair;
+typedef struct { kit_pair **v; int n, cap; } kit_pair_list;
+kit_pair *kit_pairs_add(kit_pair_list *l, const char *name, const char *value);        /* NULL: full */
+kit_pair *kit_pairs_add_kept(kit_pair_list *l, const char *name, const char *hint);    /* hint "": YKit's word for it */
+/* lines of "NAME=value" (sep '=': "#" lines and "export " left out, a value's quotes taken off) or "Name: value" (':');
+ * how many were taken (a line without a name is not) */
+int kit_pairs_add_lines(kit_pair_list *l, const char *text, char sep);
+void kit_pairs_clear(kit_pair_list *l);
+bool kit_pair_kept(const kit_pair *p);
+bool kit_pair_blank(const kit_pair *p);
+typedef struct kit_pairs_opts {
+    int _;
+    char sep;                        /* 0: '='. Typed in a name it goes on to the value; lines pasted into an empty name become rows */
+    const char *hints;               /* what may go there, in the empty fields: lines as kit_pairs_add_lines takes, one a row; past them "Name", "Value" */
+    const char *add;                 /* NULL: YKit's "Add" */
+    bool (*valid)(const char *name); /* NULL: any name */
+    bool (*secret)(const char *name, const char *value);   /* its value in dots, with an eye (NULL: none is) */
+    bool any_case;                   /* names that differ in case alone are the same (headers) */
+    int most;                        /* rows there may be, 0: KIT_PAIRS_MAX ("Add" makes no more; pasted past it they are wrong) */
+    bool *wrong;                     /* set each frame: a name twice, not one, missing, renamed without its value, a row too many (said under it) */
+} kit_pairs_opts;
+bool kit_pairs_ex(cui_ctx *ui, const char *id, kit_pair_list *l, const kit_pairs_opts *o);   /* true when it was changed */
+#define kit_pairs(ui, id, list, ...) kit_pairs_ex((ui), (id), (list), &(kit_pairs_opts){ ._ = 0, __VA_ARGS__ })
+
 void kit_date_range_open(cui_ctx *ui, const char *id);   /* opens its popover (a self test) */
 /* an icon button that can be off (dimmed, no click) */
 bool kit_icon_button_on(cui_ctx *ui, const char *icon, const char *tip, bool enabled);
