@@ -293,6 +293,48 @@ static void test_path(void) {
     CHECK(beside_x > 0 && beside_x + 40 <= 600);
 }
 
+/* a picture before and after: of one size the divider can be picked, dragged and moved with the keys; of two sizes, or one
+ * there alone, they are beside each other whatever was picked */
+static cui_texture tex_a, tex_b;
+static kit_compare cmp;
+static kit_compare_side old_side, new_side;
+static bool made;            /* only the second one */
+static cui_rect cmp_over, cmp_one;
+static void cmp_page(void) {
+    cui_box(ui, .id = "cmp-box", .width = CUI_PX(500), .height = CUI_PX(300)) { kit_image_compare(ui, "cmp", made ? NULL : &old_side, &new_side, &cmp); }
+    cui_push_id(ui, "cmp");
+    cmp_over = cui_get_rect(ui, cui_make_id(ui, "divider"));
+    cmp_one = cui_get_rect(ui, cui_make_id(ui, "one"));
+    cui_pop_id(ui);
+}
+static void test_compare(void) {
+    unsigned char px[8 * 4 * 4];
+    memset(px, 200, sizeof px);
+    tex_a = cui_image_create(ui, 8, 4, px);
+    tex_b = cui_image_create(ui, 4, 8, px);
+    old_side = (kit_compare_side){ "Before", tex_a, 8, 4, NULL };
+    new_side = (kit_compare_side){ "After", tex_a, 8, 4, NULL };
+    memset(&cmp, 0, sizeof cmp);
+    build = cmp_page; settle();
+    CHECK(cmp.pos == 0.5f && cmp_over.w == 0);
+    cmp.mode = KIT_COMPARE_DIVIDER; settle();
+    CHECK(cmp_over.w == 200 && cmp_over.h == 100);   /* (a small picture: LEAST) */
+    cui_input_mouse_move(ui, cmp_over.x + 100, cmp_over.y + 50); settle();
+    cui_input_mouse_button(ui, CUI_MOUSE_LEFT, true); settle();
+    cui_input_mouse_move(ui, cmp_over.x + 150, cmp_over.y + 50); settle();
+    cui_input_mouse_button(ui, CUI_MOUSE_LEFT, false); settle();
+    CHECK(cmp.pos > 0.74f && cmp.pos < 0.76f);
+    new_side.tex = tex_b; new_side.w = 4; new_side.h = 8;
+    cmp_over = (cui_rect){ 0 }; settle(); settle();
+    CHECK(cmp.mode == KIT_COMPARE_DIVIDER);
+    old_side = (kit_compare_side){ "Before", 0, 0, 0, "not one" }; settle();
+    made = true; settle();
+    CHECK(cmp_one.w == 500 && cmp_one.h > 200);
+    made = false;
+    cui_image_destroy(ui, tex_a);
+    cui_image_destroy(ui, tex_b);
+}
+
 int main(void) {
     cui_sw_renderer *sw = cui_sw_create();
     ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -305,6 +347,7 @@ int main(void) {
     test_pairs();
     test_reveal();
     test_path();
+    test_compare();
     cui_destroy(ui);
     cui_sw_destroy(sw);
     printf("%s: controls\n", fails ? "FAIL" : "ok");

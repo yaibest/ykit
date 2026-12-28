@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.30.0 (2026-12-28)
+
+- **A picture before and after** (`kit_image_compare`): beside each other, each with its size, or a divider dragged over
+  them when they are of one size; one that is not there says why. Its words: `kit-compare-beside`, `kit-compare-divider`.
+
 ## 0.29.0 (2026-12-28)
 
 Needs the CUI that has upstream's of 2026-12-28 merged (`cui_menu_look.max_h`, the calendar's words in `cui_strings`).

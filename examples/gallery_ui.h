@@ -42,6 +42,8 @@ typedef struct gallery {
     float meter;
     /* step 4's pages (gallery_pages2.c) */
     cui_texture picture;         /* a made-up picture (gallery_setup), 0 none */
+    cui_texture picture_was;     /* ... as it was before a change */
+    kit_compare cmp, cmp_new;    /* the Data page's comparisons */
     char fb_path[256];
     bool split_open, sec_open[1], sec_closed, card_open;
     float split_w, sec_h, grip_h;

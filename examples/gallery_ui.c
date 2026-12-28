@@ -161,6 +161,13 @@ void gallery_setup(cui_ctx *ui, gallery *g) {
             q[3] = 255;
         }
     g->picture = cui_image_create(ui, 64, 40, px);
+    for (int y = 0; y < 40; y++)   /* (before: no ring, its colors the other way, its corner see-through) */
+        for (int x = 0; x < 64; x++) {
+            unsigned char *q = &px[(y * 64 + x) * 4];
+            q[0] = (unsigned char)(200 - x); q[1] = (unsigned char)(90 + y * 3); q[2] = (unsigned char)(60 + x * 2);
+            q[3] = (unsigned char)(x < 16 && y < 12 ? 0 : 255);
+        }
+    g->picture_was = cui_image_create(ui, 64, 40, px);
     gallery_apply(ui, g);
 }
 

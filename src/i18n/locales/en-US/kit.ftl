@@ -25,6 +25,9 @@ kit-pairs-bad = “{ $name }” cannot be a name
 kit-pairs-twice = “{ $name }” is there twice
 kit-pairs-many = { $n } at most
 kit-pairs-again = The name is another: type its value again
+# a picture before and after (kit_image_compare): beside each other, or a divider dragged over them
+kit-compare-beside = Side by side
+kit-compare-divider = Divider
 # a duration over a minute (kit_duration_text; under a minute it is "45s")
 kit-elapsed = { $m }m { $s }s
 # a folding section's counts beside its title (ykit/stack.h)

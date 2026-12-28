@@ -397,6 +397,14 @@ int kit_reply_actions(cui_ctx *ui, const char *id, const char *copy_text, int tr
 bool kit_copy_button(cui_ctx *ui, const char *id, const char *text);   /* a plain copy button (an icon, a check when copied); true when it copied */
 /* a picture to zoom and pan on a checkerboard, filling its box; JSON as a tree that folds */
 void kit_image_view(cui_ctx *ui, const char *id, cui_texture tex, int w, int h, cui_image_view *view);
+/* A picture before and after, filling its box (imagecmp.c): beside each other (one over the other in a narrow box), each with
+ * its size; of one size they are zoomed and moved together, and a divider can be dragged over them instead. A side NULL:
+ * there is none (made, or deleted), the other alone. A side whose tex is 0 says `none` in its place. Keep `c` (zeroed at
+ * first) for as long as it is the same two pictures. */
+typedef struct kit_compare_side { const char *label; cui_texture tex; int w, h; const char *none; } kit_compare_side;   /* w, h: the picture's own */
+enum { KIT_COMPARE_BESIDE, KIT_COMPARE_DIVIDER };
+typedef struct kit_compare { int mode; float pos; bool placed; cui_image_view view[2]; } kit_compare;   /* pos: the divider's, 0..1 */
+void kit_image_compare(cui_ctx *ui, const char *id, const kit_compare_side *before, const kit_compare_side *after, kit_compare *c);
 void kit_picture(cui_ctx *ui, cui_texture tex, float w, float h, float radius);   /* a picture drawn at w x h points */
 void kit_json_view(cui_ctx *ui, const char *id, const char *text);
 

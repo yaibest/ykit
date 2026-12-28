@@ -14,6 +14,8 @@ enum {
     KIT_TR_cancel,
     KIT_TR_choose_month,
     KIT_TR_choose_year,
+    KIT_TR_compare_beside,
+    KIT_TR_compare_divider,
     KIT_TR_confirm,
     KIT_TR_count_review,
     KIT_TR_count_running,

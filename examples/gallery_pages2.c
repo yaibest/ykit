@@ -104,6 +104,12 @@ static void page_data(cui_ctx *ui, gallery *g) {
         }
         if (g->picture) cui_box(ui, .width = CUI_FILL, .height = CUI_PX(160)) { kit_image_view(ui, "g-iv", g->picture, 64, 40, &g->iv); }
     }
+    BOX(ui, G(data_compare)) {
+        const kit_compare_side was = { G(data_before), g->picture_was, 64, 40, NULL }, is = { G(data_after), g->picture, 64, 40, NULL };
+        const kit_compare_side none = { G(data_before), 0, 0, 0, G(data_none) };
+        cui_box(ui, .width = CUI_FILL, .height = CUI_PX(240)) { kit_image_compare(ui, "g-cmp", &was, &is, &g->cmp); }
+        cui_box(ui, .width = CUI_FILL, .height = CUI_PX(140)) { kit_image_compare(ui, "g-cmp-new", &none, &is, &g->cmp_new); }
+    }
     BOX(ui, G(data_files)) {
         if (!g->fb_path[0]) snprintf(g->fb_path, sizeof g->fb_path, "/demo");
         kit_file_browser(ui, "g-fb", g->fb_path, sizeof g->fb_path, .height = 260, .list = demo_list, .multi = true, .drag = true);
