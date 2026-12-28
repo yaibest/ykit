@@ -374,6 +374,15 @@ static void page_controls(cui_ctx *ui, gallery *g) {
             }
         }
     }
+    DEMO(ui, G(controls_when)) {
+        cui_row(ui, .width = CUI_FILL, .gap = 10, .align = CUI_ALIGN_CENTER, .wrap = true) {
+            if (opening(g, GO_TIME)) cui_popover_open(ui, "g-time-pop");
+            if (opening(g, GO_DATE)) cui_popover_open(ui, "g-date-pop");
+            cui_box(ui, .width = CUI_PX(KIT_TIME_FIELD_W)) { kit_time_field(ui, "g-time", &g->minutes); }
+            cui_box(ui, .width = CUI_PX(170)) { kit_date_field(ui, "g-date", &g->date); }
+            kit_weekdays(ui, "g-days", &g->days);
+        }
+    }
     DEMO(ui, G(controls_stepper)) { kit_stepper(ui, "g-step", &g->stepper, 9, 24, 1); }
     const char *seg[4] = { G(seg_day), G(seg_week), G(seg_month), G(seg_year) };
     DEMO(ui, G(controls_segmented)) { kit_segmented(ui, "g-seg", seg, 4, &g->seg); }

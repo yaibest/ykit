@@ -77,6 +77,7 @@ enum {
     GT_controls_select,
     GT_controls_stepper,
     GT_controls_switch,
+    GT_controls_when,
     GT_data_avatars,
     GT_data_files,
     GT_data_item_agent,

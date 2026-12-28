@@ -10,6 +10,7 @@
  *              separators, toasts, spinners, badges, empty states, inputs, check boxes, icon buttons
  *   controls.c a switch, a stepper, a segmented control, a select, a modal card, a page's sections and
  *              setting rows, a page list's rows (the settings window's, Winc's settings card)
+ *   fields.c   a time, a date and the days of a week: typed or picked
  *   loaders.c  loaders (dots, bars, pulse, orbit, grid) and the running glow round the composer
  *   charts.c   a figure's tile, stacked bars with a rate over them, a calendar's heat map, a meter (the Usage page)
  *
@@ -446,6 +447,31 @@ typedef struct kit_file_browser_opts {
 } kit_file_browser_opts;
 cui_file_browser_result kit_file_browser_ex(cui_ctx *ui, const char *id, char *path, size_t cap, const kit_file_browser_opts *o);
 #define kit_file_browser(ui, id, path, cap, ...) kit_file_browser_ex((ui), (id), (path), (cap), &(kit_file_browser_opts){ ._ = 0, __VA_ARGS__ })
+
+/* ---- a time, a date, the days of a week (fields.c) ---- */
+
+#define KIT_TIME_FIELD_W 128.0f   /* the narrowest a time's or a date's field gets (CUI's least text, the button) */
+/* A time of day, in minutes from midnight; -1 none, or what is typed is not one (its frame in the error's color once the
+ * keyboard has left). Typed as "9", "930", "9:30", "9.30", "9:30 pm", written back "09:30"; or picked: the button at its end
+ * opens the hours and the minutes in fives. As wide as what holds it. True when *minutes changed. */
+typedef struct kit_time_field_opts { int _; const char *placeholder; } kit_time_field_opts;   /* NULL: "09:00" */
+bool kit_time_field_ex(cui_ctx *ui, const char *id, int *minutes, const kit_time_field_opts *o);
+#define kit_time_field(ui, id, minutes, ...) kit_time_field_ex((ui), (id), (minutes), &(kit_time_field_opts){ ._ = 0, __VA_ARGS__ })
+/* A date (year 0: none), its day of the week beside it. Typed as "2026-12-31", "26/12/31", "20261231", "12-31" (the next
+ * one there is), written back "2026-12-31"; or picked in a month. True when *date changed. */
+typedef struct kit_date_field_opts {
+    int _;
+    const char *placeholder;     /* NULL: "2026-12-31" */
+    bool *wrong;                 /* set each frame: something is typed, and it is not a date (*date is none then) */
+} kit_date_field_opts;
+bool kit_date_field_ex(cui_ctx *ui, const char *id, cui_date *date, const kit_date_field_opts *o);
+#define kit_date_field(ui, id, date, ...) kit_date_field_ex((ui), (id), (date), &(kit_date_field_opts){ ._ = 0, __VA_ARGS__ })
+/* the days of a week, a round button each, any of them on: bit 0 Sunday ... bit 6 Saturday (cron's, struct tm's); true when changed */
+bool kit_weekdays(cui_ctx *ui, const char *id, unsigned *days);
+/* the two fields' reading of a text, false: not one */
+bool kit_time_parse(const char *s, int *minutes);
+bool kit_date_parse(const char *s, cui_date today, cui_date *out);
+
 void kit_date_range_open(cui_ctx *ui, const char *id);   /* opens its popover (a self test) */
 /* an icon button that can be off (dimmed, no click) */
 bool kit_icon_button_on(cui_ctx *ui, const char *icon, const char *tip, bool enabled);

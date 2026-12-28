@@ -57,6 +57,9 @@ void gallery_init(gallery *g) {
     g->menu_color = 2;
     g->wrap = true;
     g->range = (cui_date_range){ { 2026, 12, 1 }, { 2026, 12, 21 } };
+    g->minutes = 9 * 60 + 30;
+    g->date = (cui_date){ 2026, 12, 31 };
+    g->days = 0x2a;   /* Monday, Wednesday, Friday */
     g->meter = 0.62f;
     g->split_open = true;
     g->sec_open[0] = true;

@@ -117,6 +117,7 @@ g-controls-check = 复选框
 g-check-one = 记住这个
 g-check-two = 每次都
 g-check-three = 先不
+g-controls-when = 时间、日期、一周里的几天
 g-controls-range = 日期范围
 g-range-text = 12月1日 – 12月21日
 g-range-week = 最近 7 天

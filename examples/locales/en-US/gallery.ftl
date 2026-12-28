@@ -123,6 +123,7 @@ g-controls-check = Check boxes
 g-check-one = Remember this
 g-check-two = Every time
 g-check-three = Not now
+g-controls-when = A time, a date, the days of a week
 g-controls-range = A date range
 g-range-text = 1 Dec – 21 Dec
 g-range-week = The last 7 days

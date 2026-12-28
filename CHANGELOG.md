@@ -8,6 +8,8 @@
   Cancel and the action. Enter answers while no text field has the keyboard (not the Enter that opened it), Escape or a
   press elsewhere does not. When its words change while it is open (its row is another thing's now) it closes. Its own
   words: `kit-cancel`, `kit-confirm`.
+- **A time, a date and the days of a week** (`kit_time_field`, `kit_date_field`, `kit_weekdays`): typed or picked, what is
+  typed read leniently (`kit_time_parse`, `kit_date_parse`) and written back in one form.
 - `kit_test_press`: a self test presses the next button, link or icon button by its id or label.
 
 ## 0.27.1 (2026-12-28)

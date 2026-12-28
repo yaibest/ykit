@@ -5,6 +5,10 @@
 kit-reset = 恢复默认
 kit-cancel = 取消
 kit-confirm = 确定
+kit-time-pick = 选时间
+kit-date-pick = 选日期
+kit-hour = 时
+kit-minute = 分
 kit-elapsed = { $m } 分 { $s } 秒
 kit-count-waiting = { $n } 等你
 kit-count-review = { $n } 待验收

@@ -9,6 +9,11 @@ kit-reset = Reset
 # the question before something is deleted (kit_confirm): its buttons, when the caller names none
 kit-cancel = Cancel
 kit-confirm = Confirm
+# the time's and the date's fields: their buttons' tips, the headings over the hours and the minutes
+kit-time-pick = Pick a time
+kit-date-pick = Pick a date
+kit-hour = Hour
+kit-minute = Minute
 # a duration over a minute (kit_duration_text; under a minute it is "45s")
 kit-elapsed = { $m }m { $s }s
 # a folding section's counts beside its title (ykit/stack.h)
