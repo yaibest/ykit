@@ -26,6 +26,8 @@ enum {
     GT_agent_fetch,
     GT_agent_kinds,
     GT_agent_less,
+    GT_agent_list,
+    GT_agent_list_what,
     GT_agent_more,
     GT_agent_placeholder,
     GT_agent_read,

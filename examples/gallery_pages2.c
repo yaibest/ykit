@@ -366,13 +366,14 @@ static void page_workbench(cui_ctx *ui, gallery *g) {
 
 /* ---- Agent ---- */
 
-static void tool_row(cui_ctx *ui, int i, int kind, int mark, const char *verb, const char *arg, const char *meta, bool shimmer) {
+static void tool_row(cui_ctx *ui, int i, int kind, const char *glyph, int mark, const char *verb, const char *arg, const char *meta, bool shimmer) {
     kit_tool_row r;
     memset(&r, 0, sizeof r);
     snprintf(r.verb, sizeof r.verb, "%s", verb);
     snprintf(r.arg, sizeof r.arg, "%s", arg);
     snprintf(r.meta, sizeof r.meta, "%s", meta ? meta : "");
     r.icon = kind;
+    r.glyph = glyph;
     r.mark = mark;
     r.shimmer = shimmer;
     r.now = kit_anim_time(ui);
@@ -401,14 +402,15 @@ static void composer_tools(cui_ctx *ui, void *user) {
 
 static void page_agent(cui_ctx *ui, gallery *g) {
     BOX(ui, G(agent_tools)) {
-        tool_row(ui, 0, KIT_TK_READ, 2, G(agent_read), "src/kit.c", "0.2s", false);
-        tool_row(ui, 1, KIT_TK_EDIT, 2, G(agent_edit), "src/controls.c", "+12 \xe2\x88\x92" "3", false);
-        tool_row(ui, 2, KIT_TK_SEARCH, 2, G(agent_search), "kit_segmented", GF(files, KIT_TN("n", 4)), false);
-        tool_row(ui, 3, KIT_TK_EXECUTE, 1, G(agent_run), "ctest --test-dir build", "12s", true);
-        tool_row(ui, 4, KIT_TK_FETCH, 3, G(agent_fetch), "https://example.com/very/long/path/to/a/page", NULL, false);
-        tool_row(ui, 5, KIT_TK_AGENT, 1, G(agent_sub), G(agent_sub_what), "3 \xc2\xb7 2m 10s", true);
-        tool_row(ui, 6, -1, 5, G(agent_waiting), G(agent_waiting_what), NULL, false);
-        tool_row(ui, 7, -1, 4, G(agent_thought), "", "8s", false);
+        tool_row(ui, 0, KIT_TK_READ, NULL, 2, G(agent_read), "src/kit.c", "0.2s", false);
+        tool_row(ui, 1, KIT_TK_EDIT, NULL, 2, G(agent_edit), "src/controls.c", "+12 \xe2\x88\x92" "3", false);
+        tool_row(ui, 2, KIT_TK_SEARCH, NULL, 2, G(agent_search), "kit_segmented", GF(files, KIT_TN("n", 4)), false);
+        tool_row(ui, 3, KIT_TK_EXECUTE, NULL, 1, G(agent_run), "ctest --test-dir build", "12s", true);
+        tool_row(ui, 4, KIT_TK_FETCH, NULL, 3, G(agent_fetch), "https://example.com/very/long/path/to/a/page", NULL, false);
+        tool_row(ui, 5, KIT_TK_AGENT, NULL, 1, G(agent_sub), G(agent_sub_what), "3 \xc2\xb7 2m 10s", true);
+        tool_row(ui, 6, -1, NULL, 5, G(agent_waiting), G(agent_waiting_what), NULL, false);
+        tool_row(ui, 7, -1, NULL, 4, G(agent_thought), "", "8s", false);
+        tool_row(ui, 8, KIT_TK_OTHER, CUI_ICON_LIST_CHECKS, 2, G(agent_list), G(agent_list_what), "0.1s", false);   /* an icon of the program's own */
     }
     BOX(ui, G(agent_kinds)) { kit_painted(ui, "g-kinds", CUI_PX(KIT_TK_COUNT * 30 + 8), CUI_PX(24), paint_kinds, NULL, 0); }
     BOX(ui, G(agent_reply_actions)) {

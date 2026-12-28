@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.27.0 (2026-12-28)
+
+- **A tool row can wear an icon of the program's choice** (`kit_tool_row.glyph`, a `CUI_ICON_*`): in the kind's place and
+  in the same colors, for a tool that none of the kinds stands for. NULL, as in a row filled with zeros, is the kind's own.
+
 ## 0.26.0 (2026-12-25)
 
 Needs CUI's `cui_window_visible`.

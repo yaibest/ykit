@@ -50,9 +50,10 @@ void kit_tool_row_paint(cui_ctx *ui, cui_rect r, void *user) {
     }
     if (w->chevron) kit_icon_chevron(ui, x + 4, cy, 6, w->angle, kit_c(p->text_dim));
     x += 14;
+    cui_color ink = kit_c(w->mark == 3 ? p->error : w->mark == 5 ? p->warning : p->text_muted);   /* the icon says the state by its color */
     if (w->av.on) kit_paint_avatar(ui, &w->av, x + 6, cy, 14);
-    else if (w->icon >= 0)   /* the kind's icon, in the state's color */
-        kit_tool_icon(ui, w->icon, x + 6, cy, kit_c(w->mark == 3 ? p->error : w->mark == 5 ? p->warning : p->text_muted));
+    else if (w->glyph) cui_draw_icon(ui, w->glyph, (cui_rect){ x - 1, cy - 7, 14, 14 }, 14, ink);
+    else if (w->icon >= 0) kit_tool_icon(ui, w->icon, x + 6, cy, ink);
     else switch (w->mark) {
     case 2: kit_icon_check(ui, x + 6, cy, 10, kit_c(p->text_dim)); break;
     case 3: cui_draw_circle(ui, (cui_vec2){ x + 6, cy }, 3.5f, kit_c(p->error)); break;
@@ -60,7 +61,7 @@ void kit_tool_row_paint(cui_ctx *ui, cui_rect r, void *user) {
     case 5: cui_draw_circle(ui, (cui_vec2){ x + 6, cy }, 3.5f, kit_c(p->warning)); break;
     default: cui_draw_circle(ui, (cui_vec2){ x + 6, cy }, 2.5f, kit_c(p->text_dim)); break;
     }
-    if (w->icon >= 0 || w->mark != 4) x += 20;
+    if (w->glyph || w->icon >= 0 || w->mark != 4) x += 20;
     float ty = kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h);
     cui_rect clip = { x, r.y, right - x, r.h };
     cui_push_clip(ui, clip);

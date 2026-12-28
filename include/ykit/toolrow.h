@@ -19,6 +19,7 @@ typedef struct {
     float flash;            /* 0..1: the row just gone to (a sub-agent's card from the list), tinted fading */
     int mark;               /* 0 waiting, 1 running, 2 done, 3 failed, 4 thought, 5 waiting for you */
     int icon;               /* KIT_TK_*, -1 the mark instead */
+    const char *glyph;      /* a CUI_ICON_* in the kind's place, in the same colors; NULL the kind's own */
     float angle;
     double now;             /* the shimmer's clock */
     bool hovered, chevron, shimmer;
