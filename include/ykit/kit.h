@@ -405,6 +405,14 @@ typedef struct kit_compare_side { const char *label; cui_texture tex; int w, h; 
 enum { KIT_COMPARE_BESIDE, KIT_COMPARE_DIVIDER };
 typedef struct kit_compare { int mode; float pos; bool placed; cui_image_view view[2]; } kit_compare;   /* pos: the divider's, 0..1 */
 void kit_image_compare(cui_ctx *ui, const char *id, const kit_compare_side *before, const kit_compare_side *after, kit_compare *c);
+/* A repository's commits, the newest first, with the lines of its branches and merges (commits.c): a row each, only those in
+ * view built, as high as they are, `max_h` at most (0: no limit) and then scrolled. parent[] is the row of each parent, -1
+ * when it is not in the list. Returns the row opened this frame (a click, or Enter on the one picked with the arrows), -1
+ * none; `picked` the row lit (-1 none), yours to keep. None: draws nothing (say so yourself). */
+typedef cui_commit kit_commit;   /* hash, message, author, date (as shown), refs, parent[2] */
+int kit_commit_graph(cui_ctx *ui, const char *id, const kit_commit *commits, int n, int *picked, float max_h);
+/* git's "main, origin/main, tag: v1" for a row: `most` of them, long names cut, then "+3" for the rest */
+void kit_commit_refs(char *out, size_t cap, const char *refs, int most);
 void kit_picture(cui_ctx *ui, cui_texture tex, float w, float h, float radius);   /* a picture drawn at w x h points */
 void kit_json_view(cui_ctx *ui, const char *id, const char *text);
 

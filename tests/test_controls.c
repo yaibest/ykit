@@ -335,6 +335,50 @@ static void test_compare(void) {
     cui_image_destroy(ui, tex_b);
 }
 
+/* commits: the list no higher than asked, a click opens a row and lights it, the arrows then Enter too; names made short */
+static int commit_picked, commit_opened;
+static cui_rect commits_at;
+static void commits_page(void) {
+    static kit_commit c[30];
+    for (int i = 0; i < 30; i++) c[i] = (kit_commit){ "abcdef123456", "A change", "Ada", "12-28 10:40", i ? NULL : "main", { i + 1 < 30 ? i + 1 : -1, i == 0 ? 2 : -1 } };
+    cui_box(ui, .width = CUI_PX(600)) {
+        const int o = kit_commit_graph(ui, "commits", c, 30, &commit_picked, 200);
+        if (o >= 0) commit_opened = o;
+        commits_at = cui_get_rect(ui, cui_make_id(ui, "commits"));
+        if (kit_commit_graph(ui, "none", NULL, 0, &commit_picked, 200) >= 0) commit_opened = 99;
+    }
+}
+static void test_commits(void) {
+    commit_picked = commit_opened = -1;
+    build = commits_page; settle();
+    CHECK(commits_at.h == 200 && commit_opened == -1);
+    cui_input_mouse_move(ui, commits_at.x + 300, commits_at.y + 45); settle();
+    cui_input_mouse_button(ui, CUI_MOUSE_LEFT, true); settle();
+    cui_input_mouse_button(ui, CUI_MOUSE_LEFT, false); settle();
+    CHECK(commit_picked == 1 && commit_opened == 1);
+    cui_input_key(ui, CUI_KEY_DOWN, true, 0); settle();
+    cui_input_key(ui, CUI_KEY_DOWN, false, 0); settle();
+    CHECK(commit_picked == 2 && commit_opened == 1);
+    cui_input_key(ui, CUI_KEY_ENTER, true, 0); settle();
+    cui_input_key(ui, CUI_KEY_ENTER, false, 0); settle();
+    CHECK(commit_opened == 2);
+
+    char s[200];
+    kit_commit_refs(s, sizeof s, "main, origin/main, tag: v1.2, a, b", 2);
+    CHECK(!strcmp(s, "main, origin/main, +3"));
+    kit_commit_refs(s, sizeof s, "main", 2);
+    CHECK(!strcmp(s, "main"));
+    kit_commit_refs(s, sizeof s, NULL, 2);
+    CHECK(!s[0]);
+    kit_commit_refs(s, sizeof s, "feature/a-very-long-name-of-a-branch", 2);
+    CHECK(!strcmp(s, "feature/a-very-long-name\xe2\x80\xa6"));
+    kit_commit_refs(s, sizeof s, "\xe5\x88\x86\xe6\x94\xaf", 2);
+    CHECK(!strcmp(s, "\xe5\x88\x86\xe6\x94\xaf"));
+    char tiny[8];
+    kit_commit_refs(tiny, sizeof tiny, "a-long-name, b", 2);
+    CHECK(strlen(tiny) < sizeof tiny);
+}
+
 int main(void) {
     cui_sw_renderer *sw = cui_sw_create();
     ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -348,6 +392,7 @@ int main(void) {
     test_reveal();
     test_path();
     test_compare();
+    test_commits();
     cui_destroy(ui);
     cui_sw_destroy(sw);
     printf("%s: controls\n", fails ? "FAIL" : "ok");

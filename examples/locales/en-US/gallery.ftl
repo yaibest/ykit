@@ -245,6 +245,7 @@ g-data-before = Before
 g-data-after = After
 g-data-none = Not in the repository
 g-data-files = The file browser
+g-data-commits = Commits, branches and merges
 g-data-tiles = Tiles and the Dock
 g-data-avatars = Avatars
 

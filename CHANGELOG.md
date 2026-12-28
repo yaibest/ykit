@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.31.0 (2026-12-28)
+
+- **A repository's commits with their branches' lines** (`kit_commit_graph`): merges, branch and tag names, author and
+  date; a click or Enter opens one. `kit_commit_refs` makes git's names short enough for a row.
+
 ## 0.30.0 (2026-12-28)
 
 - **A picture before and after** (`kit_image_compare`): beside each other, each with its size, or a divider dragged over

@@ -110,6 +110,19 @@ static void page_data(cui_ctx *ui, gallery *g) {
         cui_box(ui, .width = CUI_FILL, .height = CUI_PX(240)) { kit_image_compare(ui, "g-cmp", &was, &is, &g->cmp); }
         cui_box(ui, .width = CUI_FILL, .height = CUI_PX(140)) { kit_image_compare(ui, "g-cmp-new", &none, &is, &g->cmp_new); }
     }
+    BOX(ui, G(data_commits)) {
+        static const kit_commit log[8] = {
+            { "9f2c1ab77d", "Merge branch 'search'", "Ada", "12-28 10:40", "main, origin/main", { 1, 2 } },
+            { "41d0e9c35a", "Fix the caret after a paste", "Lin", "12-28 09:15", NULL, { 4, -1 } },
+            { "c7718be201", "Search: results in groups", "Ada", "12-27 18:02", "search", { 3, -1 } },
+            { "0ab39f6612", "Search: the index in the background", "Ada", "12-27 16:30", NULL, { 5, -1 } },
+            { "77e5d2010c", "Merge branch 'icons'", "Lin", "12-27 11:20", NULL, { 5, 6 } },
+            { "b61fd8a94e", "Settings in their own window", "Lin", "12-26 20:11", "tag: v1.2", { 7, -1 } },
+            { "3d94c07be8", "New icons", "Mo", "12-26 15:47", NULL, { 7, -1 } },
+            { "e02ab5517f", "First version", "Ada", "12-20 09:00", "tag: v1.0", { -1, -1 } },
+        };
+        kit_commit_graph(ui, "g-commits", log, 8, &g->commit, 200);
+    }
     BOX(ui, G(data_files)) {
         if (!g->fb_path[0]) snprintf(g->fb_path, sizeof g->fb_path, "/demo");
         kit_file_browser(ui, "g-fb", g->fb_path, sizeof g->fb_path, .height = 260, .list = demo_list, .multi = true, .drag = true);
