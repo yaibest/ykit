@@ -47,6 +47,10 @@ kit_color kit_item_color(bool selected, bool focused, bool hovered);
 void kit_item_band(cui_ctx *ui, cui_rect r, bool selected, bool focused, bool hovered);
 /* a list row's band: as kit_item_band, 8 in from the row's ends (rows in a card) */
 void kit_row_band(cui_ctx *ui, cui_rect row, bool selected, bool focused, bool hovered);
+/* A list's picked row in view after a key moved it: the list (a cui_scroll or a cui_virtual_list of rows all row_h high,
+ * view_h of it seen) jumps the least that shows row `row`. Called where the list is built, beside it: in a popover its id
+ * is another than outside. The rows need not have been built. */
+void kit_reveal_row(cui_ctx *ui, const char *scroll_id, int row, float row_h, float view_h);
 
 /* a list that opens and closes in 160 ms (Winc's TREE_ANIMATION): ask the progress once a frame,
  * then draw its rows inside begin and end while begin returns true (full_h: their height when open) */
@@ -225,7 +229,8 @@ typedef struct kit_text_opts {
     int tone;
     bool small, mono, medium;    /* 12; the code font; the medium weight (a title) */
     bool fill, nowrap, center;   /* as wide as its row (wrapping in it); one line; centered */
-    bool anywhere;               /* a long word (a command, a path) breaks at the edge instead of widening what holds it */
+    bool anywhere;               /* always so, set or not: a long word (a command, a path) of a text that wraps breaks at the edge
+                                  * instead of widening what holds it */
 } kit_text_opts;
 void kit_text_ex(cui_ctx *ui, const char *text, const kit_text_opts *o);
 /* a token count with its unit: 980, 9.8K, 105K, 1.5M (CLAUDE.md: every view shows token counts this way) */

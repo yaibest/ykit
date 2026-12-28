@@ -430,6 +430,7 @@ static void build(cui_ctx *ui, const yb_suggest_ctx *x, size_t start) {
         yb_snprintf(S.sig, sizeof S.sig, "%s", sig);
         S.nc = S.more = 0;
         S.hl = 0;
+        S.moved = true;
         S.nq = yb_fuzzy_normalize(x->prefix, S.needle, sizeof S.needle);
         if (x->kind == YB_SUG_WORD) words_list();
         else if (x->kind == YB_SUG_PATH && d) dir_list(d);
@@ -564,18 +565,12 @@ void ed_suggest_frame(cui_ctx *ui) {
     at.x -= 8 + 16 + 8;   /* the labels under the word, their icons left of it */
     S.shown = true;
     int rows = S.n < SUG_ROWS ? S.n : SUG_ROWS;
-    if (S.moved) {   /* the picked one in view */
-        cui_scroll_info si = cui_scroll_get(ui, "ed-suggest-list");
-        float y = (float)S.hl * SUG_ROW;
-        if (y < si.y) cui_scroll_jump(ui, "ed-suggest-list", y);
-        else if (y + SUG_ROW > si.y + (float)rows * SUG_ROW) cui_scroll_jump(ui, "ed-suggest-list", y + SUG_ROW - (float)rows * SUG_ROW);
-        S.moved = false;
-    }
-    if (!cui_popover_is_open(ui, "ed-suggest")) { cui_popover_open(ui, "ed-suggest"); cui_scroll_jump(ui, "ed-suggest-list", 0); }
+    if (!cui_popover_is_open(ui, "ed-suggest")) { cui_popover_open(ui, "ed-suggest"); S.moved = true; }   /* (the list may be where the last one was left) */
     cui_rect panel = { 0, 0, 0, 0 };
     int took = -1;
     kit_popover(ui, "ed-suggest", .placement = CUI_PLACE_BOTTOM_START, .width = SUG_W, .pad = 4, .anchor = at, .keep_open = true,
                 .max_height = (float)SUG_ROWS * SUG_ROW + 40) {
+        if (S.moved) { kit_reveal_row(ui, "ed-suggest-list", S.hl, SUG_ROW, (float)rows * SUG_ROW); S.moved = false; }
         cui_scroll(ui, .id = "ed-suggest-list", .width = CUI_FILL, .height = CUI_PX((float)rows * SUG_ROW)) {
             for (int k = 0; k < S.n; k++) {
                 sug_paint w;

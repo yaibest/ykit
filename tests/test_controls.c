@@ -248,6 +248,51 @@ static void test_pairs(void) {
     CHECK(list.n == 0 && !list.v);
 }
 
+/* ---- kit_reveal_row: a picker's list in a popover, only the rows in view built ---- */
+
+static int picked, seen_first, seen_last;
+static bool picked_moved;
+static void picker_page(void) {
+    if (!cui_popover_is_open(ui, "picker")) cui_popover_open(ui, "picker");
+    kit_popover(ui, "picker", .placement = CUI_PLACE_BOTTOM_START, .width = 200, .anchor = (cui_rect){ 20, 20, 10, 10 }) {
+        if (picked_moved) { kit_reveal_row(ui, "rows", picked, 20, 100); picked_moved = false; }
+        int first, last;
+        cui_virtual_list(ui, "rows", 50, 20, CUI_PX(100), &first, &last)
+            for (int i = first; i < last; i++) { cui_push_id_int(ui, i); cui_canvas(ui, "row", CUI_FILL, CUI_PX(20), NULL, NULL, 0); cui_pop_id(ui); }
+        float y = cui_scroll_get(ui, "rows").y;
+        seen_first = (int)(y / 20 + 0.99f);
+        seen_last = (int)((y + 100) / 20) - 1;
+    }
+}
+static void pick(int row) { picked = row; picked_moved = true; settle(); }
+static void test_reveal(void) {
+    build = picker_page; settle();
+    CHECK(seen_first == 0 && seen_last == 4);
+    pick(4); CHECK(seen_first == 0);
+    pick(5); CHECK(seen_first == 1 && seen_last == 5);
+    pick(49); CHECK(seen_last == 49);   /* (not built when it was picked) */
+    pick(46); CHECK(seen_last == 49);
+    pick(44); CHECK(seen_first == 44);
+    pick(0); CHECK(seen_first == 0);
+}
+
+/* a path in a text that wraps: what holds it stays as wide as it is, `.anywhere` set or not */
+static float path_w, beside_x;
+static void path_page(void) {
+    cui_row(ui, .width = CUI_FILL) {
+        cui_column(ui, .id = "path-box", .width = CUI_FILL, .align = CUI_ALIGN_STRETCH)
+            kit_text(ui, "see /a/folder/whose-name/has/no/place/to/break/in/as/a/path/of/an/agent_has_that_goes_on_and_on_and_on_and_on_for_longer_than_the_window_is_wide/x.c", .fill = true);
+        cui_box(ui, .id = "path-next", .width = CUI_PX(40), .height = CUI_PX(20)) {}
+    }
+    path_w = cui_get_rect(ui, cui_make_id(ui, "path-box")).w;
+    beside_x = cui_get_rect(ui, cui_make_id(ui, "path-next")).x;
+}
+static void test_path(void) {
+    build = path_page; settle();
+    CHECK(path_w > 0 && path_w <= 560);
+    CHECK(beside_x > 0 && beside_x + 40 <= 600);
+}
+
 int main(void) {
     cui_sw_renderer *sw = cui_sw_create();
     ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -258,6 +303,8 @@ int main(void) {
     test_when();
     cui_set_platform(ui, &(cui_platform_iface){ .get_clipboard = clip_get });
     test_pairs();
+    test_reveal();
+    test_path();
     cui_destroy(ui);
     cui_sw_destroy(sw);
     printf("%s: controls\n", fails ? "FAIL" : "ok");

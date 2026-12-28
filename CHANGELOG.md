@@ -8,6 +8,10 @@ Needs the CUI that has upstream's of 2026-12-28 merged (`cui_menu_look.max_h`, t
 
 - The calendars' other tooltips (over the months and the years, and the title's) are in the interface language:
   `kit-prev-year` … `kit-back-to-days`. A language pack of a program can say them too.
+- **A list's picked row in view** (`kit_reveal_row`): for a list the keys move in, virtual ones too.
+- Fixed: in the editor's completion list the row picked with the keys did not scroll into view past the ninth.
+- A text that wraps (`kit_text`) breaks a long word at the edge whether `.anywhere` is set or not, as it did: a mistake in
+  our CUI made it so for every text, upstream's has it for the ones that ask.
 - Every page looks as before.
 
 ## 0.28.0 (2026-12-28)

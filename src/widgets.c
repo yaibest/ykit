@@ -26,7 +26,7 @@ static kit_color tone_color(int tone) {
 void kit_text_ex(cui_ctx *ui, const char *text, const kit_text_opts *o) {
     cui_text(ui, text ? text : "", .size = o->small ? KIT_FONT_SMALL : KIT_FONT, .color = kit_c(tone_color(o->tone)),
              .font = o->mono ? CUI_FONT_MONO : o->medium ? CUI_FONT_MEDIUM : CUI_FONT_BODY, .width = o->fill ? CUI_FILL : CUI_FIT,
-             .nowrap = o->nowrap, .align = o->center ? CUI_TEXT_CENTER : CUI_TEXT_START, .break_anywhere = o->anywhere);
+             .nowrap = o->nowrap, .align = o->center ? CUI_TEXT_CENTER : CUI_TEXT_START, .break_anywhere = !o->nowrap);
 }
 
 /* ---- menus ---- */

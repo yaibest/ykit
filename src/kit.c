@@ -27,6 +27,12 @@ void kit_row_band(cui_ctx *ui, cui_rect row, bool selected, bool focused, bool h
     kit_item_band(ui, (cui_rect){ row.x + 8, row.y, row.w - 16, row.h }, selected, focused, hovered);
 }
 
+void kit_reveal_row(cui_ctx *ui, const char *scroll_id, int row, float row_h, float view_h) {
+    float at = cui_scroll_get(ui, scroll_id).y, y = (float)row * row_h;
+    if (y < at) cui_scroll_jump(ui, scroll_id, y);
+    else if (y + row_h > at + view_h) cui_scroll_jump(ui, scroll_id, y + row_h - view_h);
+}
+
 /* ---- lists that open and close ----
  * Winc's TREE_ANIMATION (app/animation.rs, Apache-2.0): a folder of the tree, a group of changes or
  * of sessions opens and closes in 160 ms, its rows revealed from the top as the box around them
