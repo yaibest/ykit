@@ -90,6 +90,13 @@ kit-today = Today
 kit-month-year = %M %Y
 kit-prev-month = Previous month
 kit-next-month = Next month
+kit-prev-year = Previous year
+kit-next-year = Next year
+kit-prev-years = Earlier years
+kit-next-years = Later years
+kit-choose-month = Choose a month and year
+kit-choose-year = Choose a year
+kit-back-to-days = Back to the days
 # a Markdown <details> with no <summary>
 kit-details = Details
 # a Markdown alert's name ("> [!NOTE]")

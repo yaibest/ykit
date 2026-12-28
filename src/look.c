@@ -77,10 +77,10 @@ static void builder(cui_theme *t, cui_theme_mode mode, cui_accent accent, void *
     t->text_body = KIT_FONT;
     t->text_lg = 15;
     /* menus as Winc draws its own (winc-app view/popup_menu.rs, Apache-2.0): rows of 24, 5 above
-     * and below, separators of 9; and no motion, a menu answers a click at once. The highlighted
-     * item looks as a hovered row of a list does (kit_item_color: the hover tint, the text as it
-     * is, the rows' corners), not Winc's accent band */
-    t->menu = (cui_menu_look){ .row_h = 24, .pad = 5, .min_w = 160, .text_size = KIT_FONT, .item_pad = 10, .item_radius = KIT_RADIUS_ROW,
+     * and below, separators of 9; no motion, a menu answers a click at once; seventeen rows at
+     * most, more scroll. The highlighted item looks as a hovered row of a list does
+     * (kit_item_color: the hover tint, the text as it is, the rows' corners), not Winc's accent band */
+    t->menu = (cui_menu_look){ .row_h = 24, .pad = 5, .min_w = 160, .max_h = 420, .text_size = KIT_FONT, .item_pad = 10, .item_radius = KIT_RADIUS_ROW,
                                .separator_h = 9, .radius = KIT_RADIUS_POPUP, .bg = kit_c(p->popup_bg), .highlight = kit_c(p->hover),
                                .instant = true, .check_left = true };
     /* code on the theme's colors, as the editor and the conversation's code blocks have it: the diff and the editor

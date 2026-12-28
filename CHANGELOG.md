@@ -2,6 +2,14 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.29.0 (2026-12-28)
+
+Needs the CUI that has upstream's of 2026-12-28 merged (`cui_menu_look.max_h`, the calendar's words in `cui_strings`).
+
+- The calendars' other tooltips (over the months and the years, and the title's) are in the interface language:
+  `kit-prev-year` … `kit-back-to-days`. A language pack of a program can say them too.
+- Every page looks as before.
+
 ## 0.28.0 (2026-12-28)
 
 - **A small question before something is deleted** (`kit_confirm`): under its button, what goes, what becomes of it,

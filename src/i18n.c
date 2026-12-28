@@ -332,6 +332,13 @@ void kit_tr_cui_strings(struct cui_ctx *ui) {
         t.month_year = K(month_year);
         t.prev_month = K(prev_month);
         t.next_month = K(next_month);
+        t.prev_year = K(prev_year);
+        t.next_year = K(next_year);
+        t.prev_years = K(prev_years);
+        t.next_years = K(next_years);
+        t.choose_month = K(choose_month);
+        t.choose_year = K(choose_year);
+        t.back_to_days = K(back_to_days);
         t.details = K(details);
         t.alert[0] = K(alert_note);
         t.alert[1] = K(alert_tip);
