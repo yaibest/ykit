@@ -413,6 +413,10 @@ typedef cui_commit kit_commit;   /* hash, message, author, date (as shown), refs
 int kit_commit_graph(cui_ctx *ui, const char *id, const kit_commit *commits, int n, int *picked, float max_h);
 /* git's "main, origin/main, tag: v1" for a row: `most` of them, long names cut, then "+3" for the rest */
 void kit_commit_refs(char *out, size_t cap, const char *refs, int most);
+/* Bytes in hex with their offsets and as text, filling its box; only the rows in view are drawn. Read only: a click, a drag
+ * and the keys select, Ctrl/Cmd+C copies as hex, with Shift as text. The bytes are read during the call only; `sel` NULL: it
+ * keeps the selection itself. Returns how many are selected. None: draws nothing (say so yourself). */
+size_t kit_hex(cui_ctx *ui, const char *id, const unsigned char *bytes, size_t n, cui_hex_selection *sel);
 void kit_picture(cui_ctx *ui, cui_texture tex, float w, float h, float radius);   /* a picture drawn at w x h points */
 void kit_json_view(cui_ctx *ui, const char *id, const char *text);
 

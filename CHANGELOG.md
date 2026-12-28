@@ -2,6 +2,10 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.32.0 (2026-12-28)
+
+- **Bytes in hex** (`kit_hex`): offsets, hex and text, read only, for a file that is not text.
+
 ## 0.31.0 (2026-12-28)
 
 - **A repository's commits with their branches' lines** (`kit_commit_graph`): merges, branch and tag names, author and

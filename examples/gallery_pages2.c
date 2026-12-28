@@ -123,6 +123,11 @@ static void page_data(cui_ctx *ui, gallery *g) {
         };
         kit_commit_graph(ui, "g-commits", log, 8, &g->commit, 200);
     }
+    BOX(ui, G(data_hex)) {
+        unsigned char bytes[600];
+        for (int i = 0; i < 600; i++) bytes[i] = i < 8 ? (unsigned char)"\x89PNG\r\n\x1a\n"[i] : i % 7 ? (unsigned char)(i * 37) : 0;
+        cui_box(ui, .width = CUI_FILL, .height = CUI_PX(180)) { kit_hex(ui, "g-hex", bytes, sizeof bytes, NULL); }
+    }
     BOX(ui, G(data_files)) {
         if (!g->fb_path[0]) snprintf(g->fb_path, sizeof g->fb_path, "/demo");
         kit_file_browser(ui, "g-fb", g->fb_path, sizeof g->fb_path, .height = 260, .list = demo_list, .multi = true, .drag = true);

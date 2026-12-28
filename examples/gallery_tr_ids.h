@@ -85,6 +85,7 @@ enum {
     GT_data_commits,
     GT_data_compare,
     GT_data_files,
+    GT_data_hex,
     GT_data_item_agent,
     GT_data_item_file,
     GT_data_item_folder,

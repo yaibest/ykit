@@ -239,6 +239,7 @@ g-data-before = 改动前
 g-data-after = 改动后
 g-data-none = 仓库里没有
 g-data-files = 文件浏览器
+g-data-hex = 十六进制
 g-data-commits = 提交、分支和合并
 g-data-tiles = 方块和 Dock
 g-data-avatars = 头像

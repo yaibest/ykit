@@ -379,6 +379,27 @@ static void test_commits(void) {
     CHECK(strlen(tiny) < sizeof tiny);
 }
 
+/* bytes in hex: fills its box, a click selects one byte, all of them with the key, none at all is nothing */
+static cui_hex_selection hex_sel;
+static size_t hex_n;
+static cui_rect hex_at;
+static void hex_page(void) {
+    static unsigned char b[1000];
+    cui_box(ui, .width = CUI_PX(600), .height = CUI_PX(200)) {
+        hex_n = kit_hex(ui, "hex", b, sizeof b, &hex_sel);
+        hex_at = cui_get_rect(ui, cui_make_id(ui, "hex"));
+        CHECK(kit_hex(ui, "no-bytes", NULL, 0, NULL) == 0);
+    }
+}
+static void test_hex(void) {
+    build = hex_page; settle();
+    CHECK(hex_at.h == 200 && hex_n == 0);
+    cui_input_mouse_move(ui, hex_at.x + hex_at.w / 3, hex_at.y + 60); settle();
+    cui_input_mouse_button(ui, CUI_MOUSE_LEFT, true); settle();
+    cui_input_mouse_button(ui, CUI_MOUSE_LEFT, false); settle();
+    CHECK(hex_n == 1 && hex_sel.start > 0);
+}
+
 int main(void) {
     cui_sw_renderer *sw = cui_sw_create();
     ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -393,6 +414,7 @@ int main(void) {
     test_path();
     test_compare();
     test_commits();
+    test_hex();
     cui_destroy(ui);
     cui_sw_destroy(sw);
     printf("%s: controls\n", fails ? "FAIL" : "ok");
