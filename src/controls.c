@@ -468,7 +468,9 @@ int kit_search_field(cui_ctx *ui, const char *id, char *buf, size_t cap, const c
     int r = 0;
     cui_row(ui, .width = CUI_FILL, .height = CUI_PX(CONTROL_H), .align = CUI_ALIGN_CENTER, .radius = KIT_RADIUS_ROW, .bg = kit_c(p->editor_bg),
             .border = f ? 1.5f : 1.0f, .border_color = kit_c(f ? p->accent : p->border), .pad_left = 4, .pad_right = 8, .gap = 2) {
+        cui_push_id(ui, id);   /* (another field of this kind may stand beside it) */
         cui_canvas(ui, "kit-search-icon", CUI_PX(20), CUI_FILL, paint_search_icon, NULL, 0);
+        cui_pop_id(ui);
         r = cui_input(ui, id, buf, cap, .bare = true, .placeholder = placeholder, .height = 20, .width = CUI_FILL, .autofocus = autofocus);
     }
     if (focused) *focused = f;

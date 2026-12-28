@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.27.1 (2026-12-28)
+
+- Two search fields in one window (`kit_search_field`) no longer share the id of their magnifier: CUI said so once in a
+  debug build, and what one had the other had too.
+
 ## 0.27.0 (2026-12-28)
 
 - **A tool row can wear an icon of the program's choice** (`kit_tool_row.glyph`, a `CUI_ICON_*`): in the kind's place and
