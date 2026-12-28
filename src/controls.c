@@ -513,7 +513,7 @@ bool kit_link(cui_ctx *ui, const char *id, const char *text) {
     kit__snprintf(l.text, sizeof l.text, "%s", text ? text : "");
     l.hovered = kit_hovering(ui, id);
     float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, l.text, -1).width + 16;
-    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(CONTROL_H), paint_link, &l, sizeof l).clicked;
+    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(CONTROL_H), paint_link, &l, sizeof l).clicked || kit__test_pressed(id, text);
     if (l.hovered) cui_set_cursor(ui, CUI_CURSOR_HAND);
     return clicked;
 }

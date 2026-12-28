@@ -6,6 +6,9 @@
 
 # a setting row's button putting the setting back
 kit-reset = Reset
+# the question before something is deleted (kit_confirm): its buttons, when the caller names none
+kit-cancel = Cancel
+kit-confirm = Confirm
 # a duration over a minute (kit_duration_text; under a minute it is "45s")
 kit-elapsed = { $m }m { $s }s
 # a folding section's counts beside its title (ykit/stack.h)

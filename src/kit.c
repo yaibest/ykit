@@ -4,6 +4,7 @@
  * view/workspace/sidebar.rs rows; Apache-2.0). */
 #include "ykit/kit.h"
 #include "kit_internal.h"
+#include "i18n/kit_tr_ids.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -155,6 +156,16 @@ static void paint_button(cui_ctx *ui, cui_rect r, void *user) {
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x + (r.w - w) / 2, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) }, c, b->label, -1);
 }
 
+static char test_press[128];
+static int test_skip;
+void kit_test_press(const char *what, int skip) { kit__snprintf(test_press, sizeof test_press, "%s", what ? what : ""); test_skip = skip; }
+bool kit__test_pressed(const char *id, const char *label) {
+    if (!test_press[0] || ((!id || strcmp(id, test_press)) && (!label || strcmp(label, test_press)))) return false;
+    if (test_skip-- > 0) return false;
+    test_press[0] = 0;
+    return true;
+}
+
 bool kit_button(cui_ctx *ui, const char *id, const char *label, int style, bool enabled) { return kit_button_ex(ui, id, label, style, enabled, NULL); }
 
 bool kit_button_ex(cui_ctx *ui, const char *id, const char *label, int style, bool enabled, const char *tip) {
@@ -165,7 +176,7 @@ bool kit_button_ex(cui_ctx *ui, const char *id, const char *label, int style, bo
     b.enabled = enabled;
     b.hovered = kit_hovering(ui, id);
     float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, label, -1).width + 24;
-    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(KIT_BUTTON_SMALL + 2), paint_button, &b, sizeof b).clicked;
+    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(KIT_BUTTON_SMALL + 2), paint_button, &b, sizeof b).clicked || kit__test_pressed(id, label);
     if (b.hovered && enabled) cui_set_cursor(ui, CUI_CURSOR_HAND);
     if (b.hovered && tip) cui_tooltip(ui, tip);
     return clicked && enabled;
@@ -291,3 +302,35 @@ bool kit_popover_begin_ex(cui_ctx *ui, const char *id, const kit_popover_opts *o
 }
 
 void kit_popover_end(cui_ctx *ui) { cui_popover_end(ui); }
+
+typedef struct { bool open, held; uint32_t what; } confirm_state;   /* open last frame; the Enter down since before it opened; its words then */
+
+static uint32_t words_hash(const char *a, const char *b) {   /* FNV-1a */
+    uint32_t h = 2166136261u;
+    for (; a && *a; a++) h = (h ^ (uint8_t)*a) * 16777619u;
+    for (h *= 16777619u; b && *b; b++) h = (h ^ (uint8_t)*b) * 16777619u;
+    return h;
+}
+
+bool kit_confirm_ex(cui_ctx *ui, const char *id, const kit_confirm_opts *o) {
+    confirm_state *st = cui_state(ui, cui_make_id(ui, id) ^ 0x434F4E46u, sizeof *st);
+    bool open = cui_popover_is_open(ui, id), enter = cui_key_pressed(ui, CUI_KEY_ENTER);
+    uint32_t what = words_hash(o->title, o->description);
+    if (open && st->open && what != st->what) { cui_popover_close(ui, id); open = false; }   /* (its row is another thing's now) */
+    if (open && !st->open) { st->held = enter || cui_key_down(ui, CUI_KEY_ENTER); st->what = what; }
+    else if (!cui_key_down(ui, CUI_KEY_ENTER) && !enter) st->held = false;
+    st->open = open;
+    bool yes = false, no = false;
+    kit_popover(ui, id, .placement = o->placement, .width = o->width > 0 ? o->width : 280, .pad = 12, .gap = 6) {
+        if (o->title) kit_text(ui, o->title, .medium = true, .fill = true, .anywhere = true);
+        if (o->description) kit_text(ui, o->description, .small = true, .tone = KIT_TONE_MUTED, .fill = true, .anywhere = true);
+        cui_row(ui, .width = CUI_FILL, .gap = 8, .justify = CUI_JUSTIFY_END, .align = CUI_ALIGN_CENTER, .pad_top = 6, .wrap = true) {
+            no = kit_button(ui, "kit-no", o->cancel ? o->cancel : kit_tr(&kit_tr_kit, KIT_TR_cancel), KIT_BUTTON_GHOST, true);
+            yes = kit_button(ui, "kit-yes", o->action ? o->action : kit_tr(&kit_tr_kit, KIT_TR_confirm), o->plain ? KIT_BUTTON_PRIMARY : KIT_BUTTON_DANGER, true);
+        }
+    }
+    if (open && enter && !st->held && !no && !cui_wants_keyboard(ui)) yes = true;
+    if (!open) yes = false;   /* (closing: its last frames answer nothing) */
+    if (yes || no) cui_popover_close(ui, id);
+    return yes;
+}

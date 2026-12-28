@@ -101,6 +101,7 @@ int main(int argc, char **argv) {
         { GP_OVERLAYS, GO_MODAL, "modal", 900, 700 },
         { GP_OVERLAYS, GO_MODAL, "modal", 600, 400 },
         { GP_OVERLAYS, GO_POPOVER, "popover", 900, 700 },
+        { GP_OVERLAYS, GO_CONFIRM, "confirm", 900, 700 },
         { GP_CONTROLS, GO_RANGE, "range", 1240, 820 },
         /* step 4: the long pages whole (taller than a window), the composer's lists and chip menu, the stress page small */
         { GP_DATA, GO_NONE, "tall", 1240, 2200 },

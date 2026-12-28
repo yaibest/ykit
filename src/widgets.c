@@ -294,7 +294,8 @@ bool kit_checkbox(cui_ctx *ui, const char *id, const char *label, bool *on) {
 }
 
 bool kit_icon_button(cui_ctx *ui, const char *icon, const char *tip) {
-    return cui_icon_button(ui, icon, .variant = CUI_BUTTON_GHOST, .size = CUI_SIZE_SM, .tooltip = tip);
+    bool r = cui_icon_button(ui, icon, .variant = CUI_BUTTON_GHOST, .size = CUI_SIZE_SM, .tooltip = tip);
+    return r || kit__test_pressed(NULL, tip);
 }
 
 bool kit_icon_button_on(cui_ctx *ui, const char *icon, const char *tip, bool enabled) {

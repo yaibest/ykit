@@ -13,7 +13,7 @@ enum { GP_LANGUAGE, GP_LOOK, GP_ROWS, GP_FIELDS, GP_BUTTONS, GP_CONTROLS, GP_SET
        GP_CHARTS, GP_DATA, GP_LAYOUT, GP_WORKBENCH, GP_AGENT, GP_STRESS, GP_TERMINAL, GP_EDITOR, GP_COUNT };
 
 /* what is open on a page when it is pictured (tests/shots.c sets it before the frames; the page opens it once) */
-enum { GO_NONE, GO_MENU, GO_LONG_MENU, GO_SELECT_FIELD, GO_DIALOG, GO_LONG_DIALOG, GO_MODAL, GO_POPOVER, GO_RANGE, GO_MENTIONS,
+enum { GO_NONE, GO_MENU, GO_LONG_MENU, GO_SELECT_FIELD, GO_DIALOG, GO_LONG_DIALOG, GO_MODAL, GO_POPOVER, GO_CONFIRM, GO_RANGE, GO_MENTIONS,
        GO_COMMANDS, GO_CHIP_MENU, GO_BIG_SELECT };
 
 typedef struct gallery {
@@ -44,6 +44,7 @@ typedef struct gallery {
     int choice, chip, big_select;
     char draft[256];
     cui_rect composer_at;        /* where the composer was laid out (its lists float above it next frame) */
+    int confirmed;               /* the Overlays page's questions answered with their action */
     int stress_built;            /* rows of the 500 built last frame (only those in view) */
     int toast;                   /* the Overlays page's toast with a button (its handle), 0 none */
     cui_image_view iv;           /* the Data page's picture, zoomed and moved */

@@ -3,6 +3,8 @@
 ## the kit's parts
 
 kit-reset = 恢复默认
+kit-cancel = 取消
+kit-confirm = 确定
 kit-elapsed = { $m } 分 { $s } 秒
 kit-count-waiting = { $n } 等你
 kit-count-review = { $n } 待验收

@@ -2,12 +2,14 @@
 #include "kit_tr_ids.h"
 
 /* the ids in order (sorted: kit_tr_find searches them) */
-static const char *const names[76] = {
+static const char *const names[78] = {
     "kit-alert-caution",
     "kit-alert-important",
     "kit-alert-note",
     "kit-alert-tip",
     "kit-alert-warning",
+    "kit-cancel",
+    "kit-confirm",
     "kit-count-review",
     "kit-count-running",
     "kit-count-waiting",
@@ -82,19 +84,21 @@ static const char *const names[76] = {
 };
 
 /* 0 plain text, 1 only $platform in it, 2 other variables */
-static const unsigned char kinds[76] = {
-    0, 0, 0, 0, 0, 2, 2, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+static const unsigned char kinds[78] = {
+    0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 /* en-US */
-static const char *const t_en_US[76] = {
+static const char *const t_en_US[78] = {
     "Caution",
     "Important",
     "Note",
     "Tip",
     "Warning",
+    "Cancel",
+    "Confirm",
     "\001n\002 to review",
     "\001n\002 running",
     "\001n\002 waiting",
@@ -169,12 +173,14 @@ static const char *const t_en_US[76] = {
 };
 
 /* zh-CN: NULL where it has none (the next table down gives it) */
-static const char *const t_zh_CN[76] = {
+static const char *const t_zh_CN[78] = {
     "\346\263\250\346\204\217",
     "\351\207\215\350\246\201",
     "\350\257\264\346\230\216",
     "\346\217\220\347\244\272",
     "\350\255\246\345\221\212",
+    "\345\217\226\346\266\210",
+    "\347\241\256\345\256\232",
     "\001n\002 \345\276\205\351\252\214\346\224\266",
     "\001n\002 \344\270\252\350\277\220\350\241\214\344\270\255",
     "\001n\002 \347\255\211\344\275\240",
@@ -250,12 +256,14 @@ static const char *const t_zh_CN[76] = {
 
 #if KIT_TR_PSEUDO
 /* en-XA: made from en-US (accented, 40 % longer, bracketed) */
-static const char *const t_en_XA[76] = {
+static const char *const t_en_XA[78] = {
     "[\303\207\303\245\303\273\305\243\303\256\303\266\303\261 \303\266\303\261\303\251]",
     "[\303\216mp\303\266\305\225\305\243\303\245\303\261\305\243 \303\266\303\261\303\251]",
     "[\303\221\303\266\305\243\303\251 \303\266\303\261]",
     "[\305\242\303\256p \303\266\303\261]",
     "[\305\264\303\245\305\225\303\261\303\256\303\261\304\235 \303\266\303\261\303\251]",
+    "[\303\207\303\245\303\261\303\247\303\251\304\274 \303\266\303\261\303\251]",
+    "[\303\207\303\266\303\261f\303\256\305\225m \303\266\303\261\303\251]",
     "[\001n\002 \305\243\303\266 \305\225\303\251v\303\256\303\251\305\265 \303\266\303\261\303\251]",
     "[\001n\002 \305\225\303\273\303\261\303\261\303\256\303\261\304\235 \303\266\303\261\303\251]",
     "[\001n\002 \305\265\303\245\303\256\305\243\303\256\303\261\304\235 \303\266\303\261\303\251]",
@@ -330,12 +338,14 @@ static const char *const t_en_XA[76] = {
 };
 
 /* ar-XB: made from en-US (right to left marks) */
-static const char *const t_ar_XB[76] = {
+static const char *const t_ar_XB[78] = {
     "\342\200\217Caution\342\200\217",
     "\342\200\217Important\342\200\217",
     "\342\200\217Note\342\200\217",
     "\342\200\217Tip\342\200\217",
     "\342\200\217Warning\342\200\217",
+    "\342\200\217Cancel\342\200\217",
+    "\342\200\217Confirm\342\200\217",
     "\001n\002\342\200\217 to review\342\200\217",
     "\001n\002\342\200\217 running\342\200\217",
     "\001n\002\342\200\217 waiting\342\200\217",
@@ -423,4 +433,4 @@ static const kit_tr_lang langs[] = {
 
 static kit_tr_state state;   /* (i18n.c's: the tables in use, the packs, the text kept) */
 
-const kit_tr_catalog kit_tr_kit = { "kit", 76, names, kinds, langs, (int)(sizeof langs / sizeof langs[0]), &state };
+const kit_tr_catalog kit_tr_kit = { "kit", 78, names, kinds, langs, (int)(sizeof langs / sizeof langs[0]), &state };

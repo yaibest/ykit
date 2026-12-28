@@ -35,6 +35,13 @@ set_target_properties(ykit_test_loops PROPERTIES C_STANDARD 99 C_STANDARD_REQUIR
 target_link_libraries(ykit_test_loops PRIVATE ykit)
 add_test(NAME ykit_loops COMMAND ykit_test_loops)
 
+# parts driven as a person does: the question before deleting (kit_confirm)
+add_executable(ykit_test_controls test_controls.c)
+set_target_properties(ykit_test_controls PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+target_link_libraries(ykit_test_controls PRIVATE ykit)
+add_test(NAME ykit_controls COMMAND ykit_test_controls)
+set_tests_properties(ykit_controls PROPERTIES FAIL_REGULAR_EXPRESSION "share id;Sanitizer;runtime error")
+
 # the gallery's words: its catalog and its pack for YKit are what examples/locales and examples/kitpack make
 if(Python3_FOUND)
     add_test(NAME ykit_gallery_words COMMAND sh ${PROJECT_SOURCE_DIR}/examples/gen.sh --check)

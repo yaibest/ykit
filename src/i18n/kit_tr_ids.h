@@ -10,6 +10,8 @@ enum {
     KIT_TR_alert_note,
     KIT_TR_alert_tip,
     KIT_TR_alert_warning,
+    KIT_TR_cancel,
+    KIT_TR_confirm,
     KIT_TR_count_review,
     KIT_TR_count_running,
     KIT_TR_count_waiting,

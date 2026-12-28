@@ -19,6 +19,7 @@ PARTS = ["kit.h", "look.h", "split.h", "stack.h", "tree.h", "tabs.h", "dockbar.h
 NOT_PARTS = {
     # test hooks: what a self test asks
     "kit_glow_test_full": "a test's count", "kit_test_avatars": "a test's count", "kit_tile_test": "a test's count",
+    "kit_test_press": "a test's hand",
     "kit_split_test_span": "a test's measure", "kit_split_test_squeezed": "a test's measure",
     # the motion clock and colors: tools for a program's own painted parts, not parts
     "kit_clock_start": "the motion clock", "kit_clock_linear": "the motion clock", "kit_clock_progress": "the motion clock",

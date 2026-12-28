@@ -496,6 +496,7 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
     if (opening(g, GO_LONG_DIALOG)) g->long_dialog = true;
     if (opening(g, GO_MODAL)) g->modal = true;
     if (opening(g, GO_POPOVER)) cui_popover_open(ui, "g-pop");
+    if (opening(g, GO_CONFIRM)) cui_popover_open(ui, "g-ask");
     DEMO(ui, G(ov_dialogs)) {
         cui_row(ui, .gap = 8, .wrap = true) {
             if (kit_button(ui, "g-o-short", G(ov_short), KIT_BUTTON_NEUTRAL, true)) g->dialog = true;
@@ -506,6 +507,15 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
     DEMO(ui, G(ov_popover)) {
         if (kit_button(ui, "g-o-pop", G(ov_popover), KIT_BUTTON_NEUTRAL, true)) cui_popover_toggle(ui, "g-pop");
         kit_popover(ui, "g-pop", .width = 260, .pad = 12) { kit_text(ui, G(ov_popover_text), .fill = true); }
+    }
+    DEMO(ui, G(ov_confirm)) {
+        cui_row(ui, .gap = 8, .align = CUI_ALIGN_CENTER, .wrap = true) {
+            if (kit_link(ui, "g-o-ask", G(ov_confirm_ask))) cui_popover_open(ui, "g-ask");
+            if (kit_confirm(ui, "g-ask", .title = GF(ov_confirm_title, KIT_TS("name", "release-notes.md")), .description = G(ov_confirm_desc), .action = G(ov_confirm_ask))) g->confirmed++;
+            if (kit_button(ui, "g-o-send", G(ov_confirm_plain), KIT_BUTTON_NEUTRAL, true)) cui_popover_open(ui, "g-send");
+            if (kit_confirm(ui, "g-send", .title = G(ov_confirm_send), .plain = true)) g->confirmed++;
+            if (g->confirmed) kit_text(ui, GF(ov_confirm_times, KIT_TN("n", g->confirmed)), .small = true, .tone = KIT_TONE_DIM);
+        }
     }
     DEMO(ui, G(ov_toast)) {
         cui_row(ui, .gap = 8, .wrap = true) {

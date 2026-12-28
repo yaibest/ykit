@@ -25,6 +25,7 @@ int kit__snprintf(char *out, size_t cap, const char *fmt, ...)
 bool kit__has_brand(const char *name);
 bool kit__brand(cui_ctx *ui, const char *name, float x, float y, float size, cui_color c);
 #define ui_icon_brand kit__brand
+bool kit__test_pressed(const char *id, const char *label);   /* (kit_test_press) */
 const char *kit__reset(void);   /* (the host's word for Reset, else YKit's) */
 void kit__count(char *out, size_t cap, int kind, int n);   /* a section's count (the host's words, else YKit's) */
 void kit__elapsed(char *out, size_t cap, long m, long s);  /* "3m 10s" (the host's words, else YKit's) */

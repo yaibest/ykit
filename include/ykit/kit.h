@@ -4,7 +4,8 @@
  * painting their own; CUI's own widgets are for what this does not cover.
  *
  *   kit.c      rows (their band), group headers (a chevron turning as they open, a check box, a count),
- *              fields with toggles in them, text buttons, the small tool buttons, cards and popovers
+ *              fields with toggles in them, text buttons, the small tool buttons, cards, popovers and the
+ *              small question before something is deleted
  *   widgets.c  text, menus (a menu, its items, a dropdown, a context menu), dialogs, tooltips,
  *              separators, toasts, spinners, badges, empty states, inputs, check boxes, icon buttons
  *   controls.c a switch, a stepper, a segmented control, a select, a modal card, a page's sections and
@@ -193,6 +194,26 @@ typedef struct kit_popover_opts {
 bool kit_popover_begin_ex(cui_ctx *ui, const char *id, const kit_popover_opts *o);
 void kit_popover_end(cui_ctx *ui);
 #define kit_popover(ui, id, ...) for (int kit__p = kit_popover_begin_ex((ui), (id), &(kit_popover_opts){ ._ = 0, __VA_ARGS__ }); kit__p; kit__p = 0, kit_popover_end(ui))
+/* A small question under the button that asks it, before something that cannot be taken back: what goes, what becomes
+ * of it, Cancel and the action. Call it every frame right after the button, which opens it with cui_popover_open:
+ *     if (kit_link(ui, "delete", "Delete")) cui_popover_open(ui, "delete-ask");
+ *     if (kit_confirm(ui, "delete-ask", .title = "Delete Reviewer?", .action = "Delete")) ...
+ * True once, when answered with the action: its button, or Enter while no text field has the keyboard (a new press: the
+ * one that opened it, still held or repeating, does not answer). Escape, Cancel or a press elsewhere: no. Its words
+ * changed while it is open (a list moved, and the row under it is another thing's): it closes, so name the thing in them.
+ * For more than a question (a list of what goes, a choice) use kit_dialog. */
+typedef struct kit_confirm_opts {
+    int _;
+    const char *title;           /* the question; it wraps */
+    const char *description;     /* what becomes of it, muted; NULL none */
+    const char *action;          /* its button; NULL: "Confirm" */
+    const char *cancel;          /* NULL: "Cancel" */
+    bool plain;                  /* nothing is lost: the action in the accent, not in the error's color */
+    cui_placement placement;
+    float width;                 /* 0: 280 */
+} kit_confirm_opts;
+bool kit_confirm_ex(cui_ctx *ui, const char *id, const kit_confirm_opts *o);
+#define kit_confirm(ui, id, ...) kit_confirm_ex((ui), (id), &(kit_confirm_opts){ ._ = 0, __VA_ARGS__ })
 
 /* ---- widgets (widgets.c) ---- */
 
@@ -469,6 +490,9 @@ bool kit_nav_item(cui_ctx *ui, const char *id, const char *label, const char *ic
 int kit_search_field(cui_ctx *ui, const char *id, char *buf, size_t cap, const char *placeholder, bool autofocus, bool *focused);
 void kit_keycap(cui_ctx *ui, const char *keys);                  /* keys in a chip, 20 high (Winc's keycap) */
 void kit_title(cui_ctx *ui, const char *text);                   /* a page's large title: the medium face at 20 */
+/* a self test: the next button, link or icon button built with this id, or this label (an icon's: its tip), acts as pressed,
+ * once; the first `skip` of them passed over */
+void kit_test_press(const char *what, int skip);
 bool kit_link(cui_ctx *ui, const char *id, const char *text);    /* muted text, a band on hover; true when clicked */
 void kit_breadcrumb(cui_ctx *ui, const char *first, const char *second);   /* "first › second", filling its row */
 /* a column of `width` at the left of a card, in the group color (a page list) */
