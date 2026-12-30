@@ -308,9 +308,9 @@ int kit_date_range(cui_ctx *ui, const char *id, const char *text, const char *ti
 
 bool kit_modal_begin_ex(cui_ctx *ui, const char *id, bool *open, const kit_modal_opts *o) {
     const kit_palette *p = kit_pal();
-    return cui_modal_begin(ui, id, open, &(cui_modal_opts){ .width = o->width, .height = o->height, .margin = 32, .radius = KIT_RADIUS_CARD,
+    return kit__over_shown(ui, cui_modal_begin(ui, id, open, &(cui_modal_opts){ .width = o->width, .height = o->height, .margin = 32, .radius = KIT_RADIUS_CARD,
                                                             .bg = kit_c(p->editor_bg), .border_color = kit_c(p->popup_border),
-                                                            .scrim = kit_c(p->scrim_strong) });   /* Winc's settings: scrim_strong */
+                                                            .scrim = kit_c(p->scrim_strong) }));   /* Winc's settings: scrim_strong */
 }
 
 void kit_modal_end(cui_ctx *ui) { cui_modal_end(ui); }

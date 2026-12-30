@@ -24,7 +24,15 @@ void kit_item_band(cui_ctx *ui, cui_rect r, bool selected, bool focused, bool ho
 }
 
 void kit_row_band(cui_ctx *ui, cui_rect row, bool selected, bool focused, bool hovered) {
-    kit_item_band(ui, (cui_rect){ row.x + 8, row.y, row.w - 16, row.h }, selected, focused, hovered);
+    kit_item_band(ui, kit_band_of(row), selected, focused, hovered);
+}
+
+cui_rect kit_band_of(cui_rect row) { return (cui_rect){ row.x + KIT_ROW_INSET, row.y, row.w - 2 * KIT_ROW_INSET, row.h }; }
+float kit_level_x(cui_rect band, int level) { return band.x + KIT_LEVEL_PAD(level); }
+float kit_level_chevron(cui_ctx *ui, cui_rect band, int level, float turn) {
+    float x = kit_level_x(band, level);
+    kit_icon_chevron(ui, x - KIT_LEVEL_CONTENT + KIT_LEVEL_CHEVRON, band.y + band.h / 2, 6, turn * 1.57079633f, kit_c(kit_pal()->text_dim));
+    return x;
 }
 
 void kit_reveal_row(cui_ctx *ui, const char *scroll_id, int row, float row_h, float view_h) {
@@ -68,21 +76,22 @@ void kit_fold_end(cui_ctx *ui) { cui_box_end(ui); }
 
 typedef struct {
     char title[96], count[24];
-    int box;
-    float turn, chevron_x, box_x;
-    bool hovered, pill, muted;
+    int box, level;
+    float turn;
+    bool hovered, pill, muted, flush;
 } group_paint;
+
+#define BOX_HALF 7.0f   /* a check box in an icon's place: its middle from the content's start */
 
 static void paint_group(cui_ctx *ui, cui_rect row, void *user) {
     const group_paint *g = user;
     const kit_palette *p = kit_pal();
-    kit_row_band(ui, row, false, false, g->hovered);
-    float cy = row.y + row.h / 2;
-    kit_icon_chevron(ui, row.x + g->chevron_x, cy, 6, g->turn * 1.57079633f, kit_c(p->text_dim));
-    float x = row.x + g->chevron_x + 10;
+    cui_rect band = g->flush ? row : kit_band_of(row);
+    kit_item_band(ui, band, false, false, g->hovered);
+    float cy = row.y + row.h / 2, x = kit_level_chevron(ui, band, g->level, g->turn), end = band.x + band.w - 8;
     if (g->box != KIT_NO_BOX) {
-        kit_icon_checkbox(ui, row.x + g->box_x, cy, g->box, kit_c(p->accent_fill), kit_c(p->text_dim), kit_c(p->text_on_accent));
-        x = row.x + g->box_x + 16;
+        kit_icon_checkbox(ui, x + BOX_HALF, cy, g->box, kit_c(p->accent_fill), kit_c(p->text_dim), kit_c(p->text_on_accent));
+        x += KIT_LEVEL_ICON;
     }
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ x, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, row.y, row.h) }, kit_c(g->muted ? p->text_dim : p->text_muted),
                   g->title, -1);
@@ -90,12 +99,12 @@ static void paint_group(cui_ctx *ui, cui_rect row, void *user) {
     float cw = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, g->count, -1).width;
     if (g->pill) {
         float bw = cw + 12 > 20 ? cw + 12 : 20;
-        cui_rect pill = { row.x + row.w - 16 - bw, cy - 9, bw, 18 };
+        cui_rect pill = { end - bw, cy - 9, bw, 18 };
         cui_draw_rect(ui, pill, CUI_CORNERS(9), kit_c(p->hover));
         cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ pill.x + (pill.w - cw) / 2, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, pill.y, pill.h) },
                       kit_c(p->text_muted), g->count, -1);
     } else
-        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ row.x + row.w - 16 - cw, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, row.y, row.h) },
+        cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ end - cw, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, row.y, row.h) },
                       kit_c(p->text_dim), g->count, -1);
 }
 
@@ -105,8 +114,8 @@ int kit_group_ex(cui_ctx *ui, const char *id, bool open, float *fold, const kit_
     kit__snprintf(g.title, sizeof g.title, "%s", o->title ? o->title : "");
     kit__snprintf(g.count, sizeof g.count, "%s", o->count ? o->count : "");
     g.box = o->box;
-    g.chevron_x = o->chevron_x > 0 ? o->chevron_x : 22;
-    g.box_x = o->box_x > 0 ? o->box_x : 37;
+    g.level = o->level;
+    g.flush = o->flush;
     g.pill = o->count_pill;
     g.muted = o->muted_title;
     char fid[80];
@@ -118,7 +127,8 @@ int kit_group_ex(cui_ctx *ui, const char *id, bool open, float *fold, const kit_
     cui_canvas_result r = kit_painted(ui, id, CUI_FILL, CUI_PX(o->height > 0 ? o->height : KIT_TREE_ROW), paint_group, &g, sizeof g);
     if (!r.clicked) return KIT_HIT_NONE;
     cui_vec2 m = cui_mouse_pos(ui);
-    if (g.box != KIT_NO_BOX && m.x >= last.x + g.box_x - 8 && m.x < last.x + g.box_x + 8) return KIT_HIT_BOX;
+    float box = kit_level_x(g.flush ? last : kit_band_of(last), g.level) + BOX_HALF;
+    if (g.box != KIT_NO_BOX && m.x >= box - 8 && m.x < box + 8) return KIT_HIT_BOX;
     return KIT_HIT_ROW;
 }
 
@@ -303,8 +313,8 @@ void kit_card(cui_ctx *ui, cui_rect r, float radius, float k) {
 bool kit_popover_begin_ex(cui_ctx *ui, const char *id, const kit_popover_opts *o) {
     if (o->anchor.w > 0) cui_popover_anchor(ui, id, o->anchor);
     if (o->keep_open) cui_popover_keep_open(ui, id, true);   /* the default (close on blur) is CUI's */
-    return cui_popover_begin(ui, id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .pad = o->pad > 0 ? o->pad : 6, .gap = o->gap > 0 ? o->gap : 0.01f /* flush: CUI reads 0 as its default 10 */,
-                                                           .max_height = o->max_height, .hover = o->hover, .border = o->border, .bare = o->bare });
+    return kit__over_shown(ui, cui_popover_begin(ui, id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .pad = o->pad > 0 ? o->pad : 6, .gap = o->gap > 0 ? o->gap : 0.01f /* flush: CUI reads 0 as its default 10 */,
+                                                           .max_height = o->max_height, .hover = o->hover, .border = o->border, .bare = o->bare }));
 }
 
 void kit_popover_end(cui_ctx *ui) { cui_popover_end(ui); }

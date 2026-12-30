@@ -50,7 +50,7 @@ typedef struct kit_split_opts {
     bool other_fill;         /* the other part FILL unless squeezed (else points while the sized part shows) */
     bool other_px;           /* ...or points always */
     float float_below;       /* the sized part (first) floats over the other when `total` is less than this (0 never) */
-    bool *float_open;        /* ...and a click outside it, floating, sets this false (closes it) */
+    bool *float_open;        /* ...and a click outside it, floating, sets this false (closes it); one while a menu, a popover or a dialog is open is theirs */
 } kit_split_opts;
 
 typedef struct kit_split_info {

@@ -3,8 +3,8 @@
 #include "ykit/tree.h"
 #include <math.h>
 
-float kit_tree_icon_x(cui_rect row, int depth) { return row.x + 14 + (float)depth * KIT_TREE_INDENT + 14; }
-float kit_tree_label_x(cui_rect row, int depth) { return row.x + 48 + (float)depth * KIT_TREE_INDENT; }
+float kit_tree_icon_x(cui_rect row, int depth) { return kit_level_x(kit_band_of(row), depth); }
+float kit_tree_label_x(cui_rect row, int depth) { return kit_tree_icon_x(row, depth) + KIT_LEVEL_ICON; }
 
 void kit_tree_guides(cui_ctx *ui, cui_rect row, int depth) {
     const kit_palette *p = kit_pal();
@@ -16,12 +16,10 @@ void kit_tree_guides(cui_ctx *ui, cui_rect row, int depth) {
 void kit_tree_row_paint(cui_ctx *ui, cui_rect row, const kit_tree_row *r) {
     const kit_palette *p = kit_pal();
     kit_row_band(ui, row, r->selected, r->focused, r->hovered);
-    float indent = row.x + 14, cy = row.y + row.h / 2;
+    float cy = row.y + row.h / 2;
     kit_tree_guides(ui, row, r->depth);
-    float x = indent + (float)r->depth * KIT_TREE_INDENT;
-    if (r->expandable) kit_icon_chevron(ui, x + 4, cy, 6, r->turn * 1.57079633f, kit_c(p->text_dim));
-    x += 14;
-    if (r->icon) r->icon(ui, x, cy, r->u);
+    if (r->expandable) kit_level_chevron(ui, kit_band_of(row), r->depth, r->turn);
+    if (r->icon) r->icon(ui, kit_tree_icon_x(row, r->depth), cy, r->u);
     float lx = kit_tree_label_x(row, r->depth), text_right = row.x + row.w - 12;
     if (r->mark) {
         char letter[2] = { r->mark, 0 };

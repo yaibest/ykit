@@ -28,6 +28,7 @@ typedef struct gallery {
     double since;                /* when the page was shown (skeletons) */
     /* the parts' values */
     bool fold[2];
+    float fold_in;       /* the inner group's height, the frame before */
     char field[64], input[64], framed[64], key[64], area[512], search[64];
     bool field_focus, case_on, word_on;
     bool sw[2], check[3];
