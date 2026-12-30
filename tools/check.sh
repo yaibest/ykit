@@ -28,5 +28,13 @@ rules() {
     [ -z "$bad" ] || { echo "a program's name in a string:"; echo "$bad" | head -5; return 1; }
 }
 step "rules" rules
+# inside a checkout YKit is built with the CUI beside it, its CI with deps.lock's: the same one, or CI is red after the push
+lock() {
+    [ -d "$ROOT/../cui" ] || return 0
+    local here there
+    here=$(git -C "$ROOT/../cui" rev-parse HEAD) there=$(awk '$1 == "cui" { print $3 }' deps.lock)
+    [ "$here" = "$there" ] || { echo "deps.lock names CUI $there, checked here with $here: put that one in (and push CUI first)"; return 1; }
+}
+step "deps.lock names this CUI" lock
 step "every picture (Release)" sh -c "rm -rf '$REL/shots' && mkdir -p '$REL/shots' && cmake -S . -B '$REL' -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build '$REL' -j8 --target ykit_shots >/dev/null && '$REL/tests/ykit_shots' '$REL/shots' | tail -1 | grep -q '^ok:'"
 step "fuzz ($FRAMES frames, ASan)" sh -c "out=\$('$BUILD/tests/ykit_fuzz' $FRAMES 4242 2>&1); echo \"\$out\" | tail -3; ! echo \"\$out\" | grep -qE 'share id|Sanitizer|runtime error'"
