@@ -141,12 +141,32 @@ int kit_field_text(cui_ctx *ui, const char *id, char *buf, size_t cap, const cha
 
 /* ---- buttons ---- */
 
-typedef struct { char label[64]; int style; bool hovered, enabled; } button_paint;
+typedef struct { char label[64]; int style; bool hovered, enabled, answer; } button_paint;
+
+/* a dialog's own: the one that goes on filled, the one that deletes filled with red, any other a fill with a line round it */
+static void paint_answer(cui_ctx *ui, cui_rect r, const button_paint *b) {
+    const kit_palette *p = kit_pal();
+    bool filled = b->style == KIT_BUTTON_PRIMARY || b->style == KIT_BUTTON_DANGER;
+    float k = b->enabled ? 1.0f : 0.45f;
+    if (filled) {
+        kit_color bg = b->style == KIT_BUTTON_DANGER ? p->error_fill : p->accent_fill;
+        cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_FIELD), kit_c(kit_alpha(bg, bg.a * k)));
+        if (b->hovered && b->enabled) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_FIELD), kit_c(kit_alpha(p->text_on_accent, 0.1f)));
+    } else {
+        cui_draw_rect_border(ui, r, CUI_CORNERS(KIT_RADIUS_FIELD), kit_c(p->button_bg), kit_c(b->hovered && b->enabled ? p->field_border_hover : p->button_border), 1);
+        if (b->hovered && b->enabled) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_FIELD), kit_c(p->hover));
+    }
+    cui_font font = filled ? CUI_FONT_MEDIUM : CUI_FONT_BODY;
+    float w = cui_measure_text(ui, font, KIT_FONT, b->label, -1).width;
+    cui_draw_text(ui, font, KIT_FONT, (cui_vec2){ r.x + (r.w - w) / 2, kit_text_top(ui, font, KIT_FONT, r.y, r.h) },
+                  kit_c(filled ? kit_alpha(p->text_on_accent, b->enabled ? 1.0f : 0.7f) : b->enabled ? p->text : p->text_dim), b->label, -1);
+}
 
 static void paint_button(cui_ctx *ui, cui_rect r, void *user) {
     const button_paint *b = user;
     const kit_palette *p = kit_pal();
     kit_color bg = { 0, 0, 0, 0 };
+    if (b->answer && b->style != KIT_BUTTON_TINTED) { paint_answer(ui, r, b); return; }
     if (b->style == KIT_BUTTON_TINTED) bg = kit_alpha(p->accent_fill, b->enabled ? (b->hovered ? 0.30f : 0.20f) : 0.10f);
     else if (b->style == KIT_BUTTON_NEUTRAL) bg = b->hovered && b->enabled ? p->selected_inactive : p->hover;
     else if (b->style == KIT_BUTTON_PRIMARY) bg = kit_alpha(p->accent_fill, b->enabled ? (b->hovered ? 0.88f : 1.0f) : 0.45f);
@@ -180,9 +200,10 @@ bool kit_button_ex(cui_ctx *ui, const char *id, const char *label, int style, bo
     kit__snprintf(b.label, sizeof b.label, "%s", label);
     b.style = style;
     b.enabled = enabled;
+    b.answer = kit__answers();
     b.hovered = kit_hovering(ui, id);
-    float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT, label, -1).width + 24;
-    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(KIT_BUTTON_SMALL + 2), paint_button, &b, sizeof b).clicked || kit__test_pressed(id, label);
+    float w = cui_measure_text(ui, b.answer ? CUI_FONT_MEDIUM : CUI_FONT_BODY, KIT_FONT, label, -1).width + (b.answer ? 28 : 24);
+    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(b.answer ? KIT_BUTTON_DIALOG : KIT_BUTTON_SMALL + 2), paint_button, &b, sizeof b).clicked || kit__test_pressed(id, label);
     if (b.hovered && enabled) cui_set_cursor(ui, CUI_CURSOR_HAND);
     if (b.hovered && tip) cui_tooltip(ui, tip);
     return clicked && enabled;
@@ -294,10 +315,9 @@ bool kit_chip_ex(cui_ctx *ui, const char *id, const kit_chip_opts *o) {
 
 void kit_card(cui_ctx *ui, cui_rect r, float radius, float k) {
     const kit_palette *p = kit_pal();
-    for (int s = 1; s <= 4; s++)
-        cui_draw_rect(ui, (cui_rect){ r.x - (float)s, r.y - (float)s + 2, r.w + 2 * (float)s, r.h + 2 * (float)s }, CUI_CORNERS(radius + (float)s),
-                      kit_c(kit_alpha(p->shadow, p->shadow.a * 0.10f * k)));
-    cui_draw_rect_border(ui, r, CUI_CORNERS(radius), kit_c(kit_alpha(p->popup_bg, k)), kit_c(kit_alpha(p->popup_border, p->popup_border.a * k)), 1);
+    cui_shadow s = cui_theme_get(ui)->shadow_floating[0];   /* (the one what floats has everywhere: kit_theme_apply) */
+    cui_draw_shadow(ui, r, CUI_CORNERS(radius), s.blur, s.spread, (cui_vec2){ 0, s.y }, (cui_color){ 0, 0, 0, (uint8_t)(s.alpha * k * 255) });
+    cui_draw_rect_border(ui, r, CUI_CORNERS(radius), kit_c(kit_alpha(p->popup_bg, k)), kit_c(kit_alpha(p->popup_border, k)), 1);
 }
 
 bool kit_popover_begin_ex(cui_ctx *ui, const char *id, const kit_popover_opts *o) {
@@ -327,12 +347,14 @@ bool kit_confirm_ex(cui_ctx *ui, const char *id, const kit_confirm_opts *o) {
     else if (!cui_key_down(ui, CUI_KEY_ENTER) && !enter) st->held = false;
     st->open = open;
     bool yes = false, no = false;
-    kit_popover(ui, id, .placement = o->placement, .width = o->width > 0 ? o->width : 280, .pad = 12, .gap = 6) {
+    kit_popover(ui, id, .placement = o->placement, .width = o->width > 0 ? o->width : 300, .pad = 14, .gap = 5) {
         if (o->title) kit_text(ui, o->title, .medium = true, .fill = true, .anywhere = true);
         if (o->description) kit_text(ui, o->description, .small = true, .tone = KIT_TONE_MUTED, .fill = true, .anywhere = true);
-        cui_row(ui, .width = CUI_FILL, .gap = 8, .justify = CUI_JUSTIFY_END, .align = CUI_ALIGN_CENTER, .pad_top = 6, .wrap = true) {
+        cui_row(ui, .width = CUI_FILL, .gap = 8, .justify = CUI_JUSTIFY_END, .align = CUI_ALIGN_CENTER, .pad_top = 7, .wrap = true) {
+            kit__answers_begin();
             no = kit_button(ui, "kit-no", o->cancel ? o->cancel : kit_tr(&kit_tr_kit, KIT_TR_cancel), KIT_BUTTON_GHOST, true);
             yes = kit_button(ui, "kit-yes", o->action ? o->action : kit_tr(&kit_tr_kit, KIT_TR_confirm), o->plain ? KIT_BUTTON_PRIMARY : KIT_BUTTON_DANGER, true);
+            kit__answers_end();
         }
     }
     if (open && enter && !st->held && !no && !cui_wants_keyboard(ui)) yes = true;

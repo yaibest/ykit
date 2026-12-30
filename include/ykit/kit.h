@@ -180,8 +180,19 @@ bool kit_chip_ex(cui_ctx *ui, const char *id, const kit_chip_opts *o);
 
 /* a floating card (Winc's draw_card): a soft shadow, a thin border, the popup color; k fades it (0..1) */
 void kit_card(cui_ctx *ui, cui_rect r, float radius, float k);
+/* A card of things in a page or a conversation, as wide as it is given, one of two kinds: set in the page (the group's color,
+ * the page's line), or `floating` over it, waiting to be answered (what every floating panel looks like). rows: it holds
+ * rows with bands of their own, which end nearer to its edges (their text lines up with another card's) */
+typedef struct kit_card_opts { int _; const char *id; bool floating, rows; float gap, max_width, opacity; } kit_card_opts;   /* gap 0: 8, 2 with rows; opacity 0: 1 */
+void kit_card_box_begin(cui_ctx *ui, const kit_card_opts *o);
+void kit_card_box_end(cui_ctx *ui);
+/* a part of a card or a dialog set into it: a command, a quotation, a path (its text the caller's) */
+void kit_well_begin(cui_ctx *ui, float gap);
+void kit_well_end(cui_ctx *ui);
+#define kit_well(ui) for (int kit__we = (kit_well_begin((ui), 6), 1); kit__we; kit__we = 0, kit_well_end(ui))
+#define kit_card_box(ui, ...) for (int kit__cb = (kit_card_box_begin((ui), &(kit_card_opts){ ._ = 0, __VA_ARGS__ }), 1); kit__cb; kit__cb = 0, kit_card_box_end(ui))
 
-/* A popover in the one look every floating panel has (the popup color, its border, radius 8, the
+/* A popover in the one look every floating panel has (the popup color, its border, radius 10, the
  * floating shadow), placed under the part before it or by `anchor`. It closes when the pointer is
  * pressed elsewhere or the keyboard goes elsewhere (another part, another window), unless
  * `keep_open`. Opened and closed with cui_popover_open / _close / _toggle on the same id. */
@@ -215,7 +226,7 @@ typedef struct kit_confirm_opts {
     const char *cancel;          /* NULL: "Cancel" */
     bool plain;                  /* nothing is lost: the action in the accent, not in the error's color */
     cui_placement placement;
-    float width;                 /* 0: 280 */
+    float width;                 /* 0: 300 */
 } kit_confirm_opts;
 bool kit_confirm_ex(cui_ctx *ui, const char *id, const kit_confirm_opts *o);
 #define kit_confirm(ui, id, ...) kit_confirm_ex((ui), (id), &(kit_confirm_opts){ ._ = 0, __VA_ARGS__ })
@@ -239,7 +250,7 @@ void kit_count_text(char *out, size_t cap, long long n);
 void kit_duration_text(char *out, size_t cap, int secs);
 #define kit_text(ui, text, ...) kit_text_ex((ui), (text), &(kit_text_opts){ ._ = 0, __VA_ARGS__ })
 
-/* menus, all in the menu look (look.c: rows 24, no motion). A menu is a popover opened by its id;
+/* menus, all in the menu look (look.c: rows KIT_MENU_ROW, no motion, the chosen one's tick at its end). A menu is a popover opened by its id;
  * kit_dropdown is a button with its menu; kit_context_menu opens on a right click on the part
  * before it. Items: keys from the shortcut table (UI_K_*, -1 none) or a text at the right. */
 typedef struct kit_menu_opts {
@@ -248,6 +259,7 @@ typedef struct kit_menu_opts {
     float width;
     cui_rect anchor;             /* w > 0: placed by this rectangle */
     bool motion;                 /* opens and closes with motion (the menu look is instant): the composer's pickers */
+    float max_height;            /* 0: sixteen rows; one with a list of its own scrolling and items always in view under it */
 } kit_menu_opts;
 bool kit_menu_begin_ex(cui_ctx *ui, const char *id, const kit_menu_opts *o);
 void kit_menu_end(cui_ctx *ui);
@@ -280,19 +292,53 @@ typedef struct kit_menu_item_opts {
     const char *brand;           /* an agent's id: its mark (a profile's base's) in the icon's place, a terminal icon when it has none */
     int badge;                   /* 1..KIT_BADGE_COLORS: a swatch of that badge color in the icon's place (a role's color) */
     const kit_avatar *avatar;    /* a role's avatar in the icon's place (copied) */
+    const struct kit_tile *tile; /* a project's tile there (copied) */
 } kit_menu_item_opts;
 bool kit_menu_item_ex(cui_ctx *ui, const char *label, const kit_menu_item_opts *o);
 #define kit_menu_item(ui, label, ...) kit_menu_item_ex((ui), (label), &(kit_menu_item_opts){ ._ = 0, __VA_ARGS__ })
 void kit_menu_separator(cui_ctx *ui);
-void kit_menu_keep_check_column(cui_ctx *ui);   /* a long menu of rows in view only: its labels do not move when the checked one is away */
 
 /* a dialog (modal, the window dimmed); its footer holds kit_buttons, the answer last */
-typedef struct kit_dialog_opts { int _; float width; const char *description; } kit_dialog_opts;
+/* Its size is one of five, so that dialogs of a kind look alike; never larger than the window less KIT_DIALOG_MARGIN on
+ * every side. The body scrolls between the title and the answers. */
+enum {
+    KIT_DIALOG_ASK = 0,          /* 420, as high as its content: a question, a name, something deleted */
+    KIT_DIALOG_FORM,             /* 520, as high as its content: one column of five or six fields at most */
+    KIT_DIALOG_PICK,             /* 680 x 600: a list to choose from, the search over it, the count under it */
+    KIT_DIALOG_LONG,             /* 880 x 600: a long form in two columns (kit_dialog_main, kit_dialog_side) */
+    KIT_DIALOG_WIDE              /* 1040 x 720: a page's worth (settings, files, a history) */
+};
+typedef struct kit_dialog_opts {
+    int _;
+    int size;                    /* KIT_DIALOG_* */
+    float width;                 /* not one of them (a picture's): so wide, as high as its content; 0 the size's */
+    const char *description;     /* under the title, muted */
+    bool fill;                   /* a size with a height of its own: the body is the caller's, a row as high as there is with no padding and no scroll (a list that scrolls by itself) */
+} kit_dialog_opts;
 bool kit_dialog_begin_ex(cui_ctx *ui, const char *title, bool *open, const kit_dialog_opts *o);
 void kit_dialog_end(cui_ctx *ui);
 void kit_dialog_footer_begin(cui_ctx *ui);
 void kit_dialog_footer_end(cui_ctx *ui);
 #define kit_dialog(ui, title, open, ...) for (int kit__g = kit_dialog_begin_ex((ui), (title), (open), &(kit_dialog_opts){ ._ = 0, __VA_ARGS__ }); kit__g; kit__g = 0, kit_dialog_end(ui))
+/* a long form's two parts, in this order: what is written at the left, what is chosen at the right (one under the other in
+ * a narrow window). kit_dialog_spare: a text area's height that takes what the left part leaves free, `least` at least */
+void kit_dialog_main_begin(cui_ctx *ui);
+void kit_dialog_main_end(cui_ctx *ui);
+void kit_dialog_side_begin(cui_ctx *ui);
+void kit_dialog_side_end(cui_ctx *ui);
+float kit_dialog_spare(cui_ctx *ui, const char *id, float least);
+#define kit_dialog_main(ui) for (int kit__dm = (kit_dialog_main_begin(ui), 1); kit__dm; kit__dm = 0, kit_dialog_main_end(ui))
+#define kit_dialog_side(ui) for (int kit__ds = (kit_dialog_side_begin(ui), 1); kit__ds; kit__ds = 0, kit_dialog_side_end(ui))
+/* a dialog's title, its description (NULL none) and its close button, for a kit_modal laid out by the caller */
+void kit_dialog_head(cui_ctx *ui, const char *title, const char *description, bool *open);
+/* A form's field: its name, the field the caller builds inside, a line under it (NULL none); the three stand close, fields
+ * further apart (the dialog's own gap). kit_form_hint: such a line in a tone (a mistake in KIT_TONE_ERROR). kit_form_switch: a
+ * name and a line at the left, the switch at the row's end; true when clicked */
+void kit_form_begin(cui_ctx *ui, const char *label, const char *hint);
+void kit_form_end(cui_ctx *ui);
+#define kit_form(ui, label, hint) for (int kit__fm = (kit_form_begin((ui), (label), (hint)), 1); kit__fm; kit__fm = 0, kit_form_end(ui))
+void kit_form_hint(cui_ctx *ui, const char *text, int tone);
+bool kit_form_switch(cui_ctx *ui, const char *id, const char *label, const char *hint, bool on);
 #define kit_dialog_footer(ui) for (int kit__f = (kit_dialog_footer_begin(ui), 1); kit__f; kit__f = 0, kit_dialog_footer_end(ui))
 /* a body drawn in a dialog or in a panel (the bot page): its buttons in the dialog's footer, or a row at the right */
 void kit_actions_begin(cui_ctx *ui, bool dialog);
@@ -551,10 +597,10 @@ bool kit_icon_button_on(cui_ctx *ui, const char *icon, const char *tip, bool ena
 /* the raised segment's fill and edge over a track's color (light: white with a faint edge; dark: a step lighter) */
 void kit_segment_colors(uint32_t track, cui_color *raised, cui_color *edge);
 
-/* A modal card of a fixed size over the dimmed window (a settings window): the editor's color, the
- * popup border, radius 12, smaller in a small window (32 kept free around it). Its content fills it
+/* A modal card of a fixed size over the dimmed window (a settings window): a dialog's surface with
+ * nothing in it yet, smaller in a small window (32 kept free around it). Its content fills it
  * and is clipped; closes on Esc and a click outside. */
-typedef struct kit_modal_opts { int _; float width, height; } kit_modal_opts;
+typedef struct kit_modal_opts { int _; int size; float width, height; } kit_modal_opts;   /* size: KIT_DIALOG_*, unless width is given */
 bool kit_modal_begin_ex(cui_ctx *ui, const char *id, bool *open, const kit_modal_opts *o);
 void kit_modal_end(cui_ctx *ui);
 #define kit_modal(ui, id, open, ...) for (int kit__o = kit_modal_begin_ex((ui), (id), (open), &(kit_modal_opts){ ._ = 0, __VA_ARGS__ }); kit__o; kit__o = 0, kit_modal_end(ui))
@@ -584,7 +630,7 @@ void kit_section_note(cui_ctx *ui, const char *text);
  * the name, 32 high; the current page filled, a hovered one lighter; true when clicked */
 bool kit_nav_item(cui_ctx *ui, const char *id, const char *label, const char *icon, bool selected);
 
-/* a search field (Winc's settings search, 28 high, filling its row): the magnifier, the text; an
+/* a search field (a boxed field, KIT_FIELD_H high, filling its row): the magnifier, the text; an
  * accent ring with the keyboard. Returns cui_input's flags; *focused (may be NULL) as last frame */
 int kit_search_field(cui_ctx *ui, const char *id, char *buf, size_t cap, const char *placeholder, bool autofocus, bool *focused);
 void kit_keycap(cui_ctx *ui, const char *keys);                  /* keys in a chip, 20 high (Winc's keycap) */

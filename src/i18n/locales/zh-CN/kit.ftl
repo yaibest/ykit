@@ -4,6 +4,7 @@
 
 kit-reset = 恢复默认
 kit-cancel = 取消
+kit-close = 关闭
 kit-confirm = 确定
 kit-time-pick = 选时间
 kit-date-pick = 选日期

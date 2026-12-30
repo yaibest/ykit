@@ -3,8 +3,8 @@
  * the same colors and sizes, and the light/dark switch animates.
  *
  * Sizes are Winc's (https://github.com/DEEIX-AI/Winc, crates/winc-app/src/theme.rs,
- * Apache-2.0): rows 6, tabs and popups 8, cards 12; buttons 24 and 28; text
- * 12 and 13. */
+ * Apache-2.0) but for what floats and what is typed in (metrics.h): rows 6, tabs 8, cards 12; buttons 24 and 28;
+ * text 12 and 13. */
 #include "kit_internal.h"
 #include <string.h>
 
@@ -69,6 +69,14 @@ static void builder(cui_theme *t, cui_theme_mode mode, cui_accent accent, void *
     t->radius_control = KIT_RADIUS_ROW;
     t->radius_panel = KIT_RADIUS_POPUP;
     t->radius_surface = KIT_RADIUS_CARD;
+    /* what floats, all of it alike (docs of ycode, design/ui/surfaces.md): the popup's color, one clear line, a short shadow */
+    t->over = (cui_float_look){ .edge = kit_c(p->popup_border), .rule = kit_c(p->popup_rule), .flat = true, .tooltip = true };
+    t->field = (cui_field_look){ .bg = kit_c(p->field_bg), .edge = kit_c(p->field_border), .edge_hover = kit_c(p->field_border_hover),
+                                 .edge_focus = kit_c(p->accent), .ring = kit_c(p->field_ring), .pad = 10, .height = KIT_FIELD_H };
+    t->shadow_floating[0] = p->dark ? (cui_shadow){ 8, 20, 0, 0.35f } : (cui_shadow){ 4, 12, 0, 0.08f };
+    t->shadow_floating[1] = (cui_shadow){ 0, 0, 0, 0 };
+    t->shadow_dialog[0] = p->dark ? (cui_shadow){ 20, 48, 0, 0.45f } : (cui_shadow){ 14, 36, 0, 0.14f };
+    t->shadow_dialog[1] = (cui_shadow){ 0, 0, 0, 0 };
     t->control_sm = KIT_BUTTON_SMALL;
     t->control_md = KIT_BUTTON;
     t->control_lg = KIT_BAR_HEIGHT;
@@ -76,13 +84,12 @@ static void builder(cui_theme *t, cui_theme_mode mode, cui_accent accent, void *
     t->text_sm = KIT_FONT_SMALL;
     t->text_body = KIT_FONT;
     t->text_lg = 15;
-    /* menus as Winc draws its own (winc-app view/popup_menu.rs, Apache-2.0): rows of 24, 5 above
-     * and below, separators of 9; no motion, a menu answers a click at once; seventeen rows at
-     * most, more scroll. The highlighted item looks as a hovered row of a list does
-     * (kit_item_color: the hover tint, the text as it is, the rows' corners), not Winc's accent band */
-    t->menu = (cui_menu_look){ .row_h = 24, .pad = 5, .min_w = 160, .max_h = 420, .text_size = KIT_FONT, .item_pad = 10, .item_radius = KIT_RADIUS_ROW,
-                               .separator_h = 9, .radius = KIT_RADIUS_POPUP, .bg = kit_c(p->popup_bg), .highlight = kit_c(p->hover),
-                               .instant = true, .check_left = true };
+    /* menus (first Winc's, winc-app view/popup_menu.rs, Apache-2.0; the rows since 0.33 higher): no motion, a menu
+     * answers a click at once; sixteen rows at most, more scroll. The tick of the chosen one stands at the row's end:
+     * every label starts at the same place, whether or not one is chosen */
+    t->menu = (cui_menu_look){ .row_h = KIT_MENU_ROW, .pad = 5, .min_w = 160, .max_h = 16 * KIT_MENU_ROW + 10, .text_size = KIT_FONT, .item_pad = 9, .item_radius = KIT_RADIUS_ROW,
+                               .separator_h = 11, .radius = KIT_RADIUS_POPUP, .bg = kit_c(p->popup_bg), .highlight = kit_c(p->popup_hover),
+                               .instant = true, .check = kit_c(p->accent), .quiet = kit_c(p->text_muted) };
     /* code on the theme's colors, as the editor and the conversation's code blocks have it: the diff and the editor
      * on the editor's color, a code block on the groups' (codeblock.c), inline code as the conversation's */
     t->code = (cui_code_look){ .editor_bg = kit_c(p->editor_bg), .block_bg = kit_c(p->group_bg), .inline_bg = kit_c(p->selected_inactive) };

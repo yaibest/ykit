@@ -15,7 +15,7 @@ enum { GP_LANGUAGE, GP_LOOK, GP_ROWS, GP_FIELDS, GP_BUTTONS, GP_CONTROLS, GP_SET
 
 /* what is open on a page when it is pictured (tests/shots.c sets it before the frames; the page opens it once) */
 enum { GO_NONE, GO_MENU, GO_LONG_MENU, GO_SELECT_FIELD, GO_DIALOG, GO_LONG_DIALOG, GO_MODAL, GO_POPOVER, GO_CONFIRM, GO_TIME, GO_DATE, GO_RANGE, GO_MENTIONS,
-       GO_COMMANDS, GO_CHIP_MENU, GO_BIG_SELECT };
+       GO_COMMANDS, GO_CHIP_MENU, GO_BIG_SELECT, GO_FORM_DIALOG, GO_PICK_DIALOG };
 
 typedef struct gallery {
     int page;
@@ -33,7 +33,9 @@ typedef struct gallery {
     bool sw[2], check[3];
     int stepper, seg, seg_narrow, select, select_field, menu_color;
     bool wrap;
-    bool dialog, long_dialog, modal;
+    bool dialog, long_dialog, modal, form_dialog, pick_dialog;
+    char form_name[64], form_text[512], pick_query[64];
+    bool form_sw[2], picked[40];
     cui_date_range range;
     int minutes;                 /* the Controls page's time, 0: 00:00 */
     cui_date date;

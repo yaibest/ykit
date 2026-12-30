@@ -54,6 +54,13 @@ typedef struct {
     bool dark;
     kit_color frame_bg, sidebar_bg, editor_bg, popup_bg, tab_fill, tab_edge, group_bg;
     kit_color border, popup_border, shadow, tab_divider, scrim, scrim_strong;
+    /* what floats (menus, popovers, tooltips, dialogs, the settings window): popup_bg with popup_border round it. In it: */
+    kit_color popup_hover, popup_rule;       /* the row under the pointer, a line between parts (both laid over it) */
+    kit_color inset;                         /* a part set in: a dialog's side, a page's section (laid over what is under it) */
+    kit_color field_bg, field_border, field_border_hover, field_ring;   /* a boxed field: text, choice, search, date; the ring round the one with the keyboard */
+    kit_color button_bg, button_border;      /* a dialog's other buttons (Cancel) */
+    kit_color error_fill;                    /* the filled button that deletes; its text is text_on_accent */
+    kit_color check_border;                  /* a check box that is off */
     kit_color text, text_muted, text_dim, text_on_accent, accent, accent_fill, error, warning, status_message;
     kit_color ink;   /* what tints, lines and hovers are laid with: white or black in the text's hue (yc__ink) */
     kit_color hover, selected, selected_inactive, selected_unfocused, switch_off, switch_knob, separator, folder;
@@ -85,6 +92,7 @@ void kit_themes_more_set(int (*more)(const kit_theme_tokens **out));
 
 /* Packing and blending, as Winc does them: round half up; src over an opaque
  * dst with integer division by 255 rounded. */
+float kit_lightness(kit_color c);                          /* as it is seen: CIE L*, 0..100 */
 uint32_t kit_argb(kit_color c);                           /* 0xAARRGGBB */
 uint32_t kit_argb_over(uint32_t dst, kit_color src);           /* opaque result */
 kit_color kit_rgb_hex(uint32_t rgb);

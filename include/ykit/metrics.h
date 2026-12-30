@@ -35,9 +35,18 @@
 #define KIT_BUTTON          28.0f
 #define KIT_BUTTON_SMALL    24.0f
 #define KIT_BUTTON_GAP       2.0f
+#define KIT_BUTTON_DIALOG   30.0f   /* a dialog's own buttons */
+#define KIT_FIELD_H         32.0f   /* a boxed field: text, choice, search, date */
+#define KIT_MENU_ROW        28.0f   /* a menu's item; a list of them built by hand (the rows in view only) */
+#define KIT_DIALOG_MARGIN   32.0f   /* kept free round a dialog */
+#define KIT_DIALOG_PAD      20.0f   /* its content from its sides */
+#define KIT_DIALOG_SIDE    316.0f   /* the choices' column of a long form */
+#define KIT_CARD_PAD        12.0f   /* a card's content from its edges (kit_card_box) */
 #define KIT_RADIUS_ROW       6.0f
 #define KIT_RADIUS_TAB       8.0f
-#define KIT_RADIUS_POPUP     8.0f
+#define KIT_RADIUS_POPUP    10.0f   /* menus, popovers, floating cards */
+#define KIT_RADIUS_DIALOG   14.0f
+#define KIT_RADIUS_FIELD     7.0f   /* a boxed field, a dialog's buttons */
 #define KIT_RADIUS_BAR      10.0f
 #define KIT_RADIUS_CARD     12.0f
 #define KIT_RADIUS_ISLAND   10.0f

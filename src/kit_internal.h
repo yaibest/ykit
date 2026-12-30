@@ -33,6 +33,16 @@ const char *kit__keys(int id);
 void kit__icons_new_context(cui_ctx *ui);   /* icons.c: masks left at this address are another (freed) context's */
 #define ui_keys kit__keys
 const char *kit__tip(const char *text, int keys);
+/* the buttons built now answer a dialog or a confirm (dialog.c): higher, the cancel filled with a line round it, the
+ * one that deletes filled with the error's color */
+bool kit__answers(void);
+void kit__answers_begin(void);
+void kit__answers_end(void);
+/* a boxed field's frame (controls.c), in a paint callback; one with parts of the caller's in a row inside it */
+void kit__field_frame(cui_ctx *ui, cui_rect r, bool hovered, bool focused);
+void kit__field_box_begin(cui_ctx *ui, const char *id, bool focused, float pad_left, float pad_right, float gap);
+void kit__field_box_end(cui_ctx *ui);
+bool kit__switch_end(cui_ctx *ui, const char *id, bool on);   /* a switch that ends where its row does */
 #define ui_tip kit__tip
 
 #endif

@@ -2,6 +2,28 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.33.0 (2026-12-30)
+
+Needs the CUI whose fields, menus and dialogs take their surface from the theme (`cui_theme.field`, `cui_key_take`).
+
+- **One surface for everything that floats**: menus, dropdowns, popovers, tooltips, floating cards, dialogs and the
+  settings window have the same color, line, shadow and corners, made from any theme's colors so that they stand off what
+  is under them (`popup_bg`, `popup_border`, and in them `popup_hover`, `popup_rule`, `inset`, `field_*`, `button_*`,
+  `error_fill`, `check_border` of the palette). `kit_lightness`: a color as it is seen. Menus and popovers have a radius
+  of 10, dialogs 14, fields 7; a menu's row is 28 high (`KIT_MENU_ROW`), a boxed field 32 (`KIT_FIELD_H`).
+- **The chosen one's tick is at the end of its row**, in the accent; nothing is kept free before the names.
+  `kit_menu_keep_check_column` is gone (it kept that place): take the call out.
+- **A dialog is one of five sizes** (`kit_dialog_opts.size`, `kit_modal_opts.size`: `KIT_DIALOG_ASK`, `_FORM`, `_PICK`,
+  `_LONG`, `_WIDE`). A dialog without a size and without a width is 420 wide (it was 440). `.width` still works.
+  `.fill`: the body is the caller's, for a list that scrolls by itself.
+- **A long form in two columns** (`kit_dialog_main`, `kit_dialog_side`, `kit_dialog_spare`), one under the other in a
+  narrow window; `kit_dialog_head` for a `kit_modal` laid out by the caller.
+- **A form's fields** (`kit_form`, `kit_form_hint`, `kit_form_switch`): name, field and line under it as one group.
+- **Cards of two kinds** (`kit_card_box`: set in the page or floating) and a part set into one (`kit_well`).
+- A project's tile in a menu's row (`kit_menu_item_opts.tile`). A menu higher than sixteen rows (`kit_menu_opts.max_height`).
+- Pictures: every page with a menu, a field or an overlay looks different (Menus, Overlays, Fields, Controls, Settings,
+  Agent, Layout); the others as before.
+
 ## 0.32.0 (2026-12-28)
 
 - **Bytes in hex** (`kit_hex`): offsets, hex and text, read only, for a file that is not text.

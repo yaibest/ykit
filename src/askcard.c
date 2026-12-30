@@ -5,14 +5,11 @@
 #include <string.h>
 
 void kit_ask_card_begin(cui_ctx *ui, double since) {
-    const kit_palette *p = kit_pal();
     float in = since >= 0.18 ? 1 : (float)(since / 0.18);
     if (in < 1) cui_request_wakeup(ui, 1.0f / 60);
-    cui_column_begin(ui, &(cui_box){ ._ = 0, .id = "ask-card", .width = CUI_FILL, .pad = 14, .gap = 10, .bg = kit_c(p->popup_bg), .border = 1,
-                                          .border_color = kit_over(p->popup_bg, p->popup_border), .radius = 10,
-                                          .elevation = CUI_ELEVATION_FLOATING, .opacity = in < 0.02f ? 0.02f : in });
+    kit_card_box_begin(ui, &(kit_card_opts){ .id = "ask-card", .floating = true, .gap = 10, .opacity = in < 0.02f ? 0.02f : in });
 }
-void kit_ask_card_end(cui_ctx *ui) { cui_box_end(ui); }
+void kit_ask_card_end(cui_ctx *ui) { kit_card_box_end(ui); }
 
 void kit_ask_body_begin(cui_ctx *ui, float most, float gap) {
     float had = cui_scroll_get(ui, "ask-body").content_h;
@@ -67,7 +64,7 @@ static void paint_choice(cui_ctx *ui, cui_rect r, void *user) {
                   kit_c(o->chosen ? p->text_on_accent : p->text_muted), num, -1);
     /* chosen: a tick at the right (a box around it when any may be chosen) */
     cui_rect m = { r.x + r.w - 26, r.y + 8, 18, 18 };
-    if (o->multi) cui_draw_rect_border(ui, m, CUI_CORNERS(4), o->chosen ? kit_c(p->accent_fill) : (cui_color){ 0, 0, 0, 0 }, kit_c(o->chosen ? p->accent_fill : p->border), 1);
+    if (o->multi) cui_draw_rect_border(ui, m, CUI_CORNERS(4), o->chosen ? kit_c(p->accent_fill) : (cui_color){ 0, 0, 0, 0 }, kit_c(o->chosen ? p->accent_fill : p->check_border), 1);
     if (o->chosen) cui_draw_icon(ui, CUI_ICON_CHECK, m, 13, kit_c(o->multi ? p->text_on_accent : p->accent));
 }
 

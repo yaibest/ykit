@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
             }
             case 7: case 8: cui_input_text(ui, texts[rnd() % (sizeof texts / sizeof texts[0])]); break;
             case 9: cui_input_mouse_leave(ui); break;
-            default: g.open = (int)(rnd() % (GO_BIG_SELECT + 1)); g.opened_page = -1; break;   /* a state the pictures open */
+            default: g.open = (int)(rnd() % (GO_PICK_DIALOG + 1)); g.opened_page = -1; break;   /* a state the pictures open */
             }
         }
         cui_begin_frame(ui, 1.0f / 60.0f);

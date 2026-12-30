@@ -458,6 +458,8 @@ static void menu_items(cui_ctx *ui, gallery *g) {
     kit_menu_separator(ui);
     if (kit_menu_item(ui, G(menu_checked), .checked = g->wrap, .keys = 4)) g->wrap = !g->wrap;
     kit_menu_item(ui, G(menu_disabled), .disabled = true);
+    static const kit_tile tile = { .initials = "YK", .color = 2 };
+    kit_menu_item(ui, "ykit", .tile = &tile);
     kit_menu_label(ui, G(menu_label));
     for (int i = 0; i < 3; i++)
         if (kit_menu_item(ui, GF(menu_color, KIT_TN("n", i + 1)), .badge = i + 1, .checked = g->menu_color == i)) g->menu_color = i;
@@ -482,7 +484,6 @@ static void page_menus(cui_ctx *ui, gallery *g) {
         if (opening(g, GO_LONG_MENU)) cui_popover_open(ui, "g-long");
         if (kit_button(ui, "g-long-btn", G(menus_open), KIT_BUTTON_NEUTRAL, true)) cui_popover_toggle(ui, "g-long");
         kit_menu(ui, "g-long", .width = 220) {
-            kit_menu_keep_check_column(ui);
             for (int i = 0; i < 200; i++) {
                 cui_push_id_int(ui, i);
                 kit_menu_item(ui, GF(menu_long_item, KIT_TN("n", i + 1)), .checked = i == 3);
@@ -510,6 +511,8 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
     if (opening(g, GO_DIALOG)) g->dialog = true;
     if (opening(g, GO_LONG_DIALOG)) g->long_dialog = true;
     if (opening(g, GO_MODAL)) g->modal = true;
+    if (opening(g, GO_FORM_DIALOG)) g->form_dialog = true;
+    if (opening(g, GO_PICK_DIALOG)) g->pick_dialog = true;
     if (opening(g, GO_POPOVER)) cui_popover_open(ui, "g-pop");
     if (opening(g, GO_CONFIRM)) cui_popover_open(ui, "g-ask");
     DEMO(ui, G(ov_dialogs)) {
@@ -517,6 +520,8 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
             if (kit_button(ui, "g-o-short", G(ov_short), KIT_BUTTON_NEUTRAL, true)) g->dialog = true;
             if (kit_button(ui, "g-o-long", G(ov_long), KIT_BUTTON_NEUTRAL, true)) g->long_dialog = true;
             if (kit_button(ui, "g-o-modal", G(ov_modal), KIT_BUTTON_NEUTRAL, true)) g->modal = true;
+            if (kit_button(ui, "g-o-form", G(ov_form), KIT_BUTTON_NEUTRAL, true)) g->form_dialog = true;
+            if (kit_button(ui, "g-o-pick", G(ov_pick), KIT_BUTTON_NEUTRAL, true)) g->pick_dialog = true;
         }
     }
     DEMO(ui, G(ov_popover)) {
@@ -550,13 +555,32 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
         cui_rect card_at = { hot.x + 200, hot.y, 160, 64 };
         kit_hover_card_rect(ui, "g-hover-card", card_at, 240) { kit_text(ui, G(ov_popover_text), .fill = true); }
     }
-    kit_dialog(ui, G(ov_dialog_title), &g->dialog, .width = 400, .description = G(ov_dialog_desc)) {
+    DEMO(ui, G(ov_card_kinds)) {   /* a card set in the page, one that waits to be answered over it, one of rows; a part set into it */
+        cui_row(ui, .width = CUI_FILL, .gap = 12, .align = CUI_ALIGN_START, .wrap = true) {
+            for (int i = 0; i < 2; i++) {
+                cui_push_id_int(ui, i);
+                cui_box(ui, .width = CUI_FILL, .min_width = 240) {
+                    kit_card_box(ui, .floating = i == 1) {
+                        kit_text(ui, i ? G(ov_card_floating) : G(ov_card_set), .medium = true);
+                        kit_text(ui, G(ov_popover_text), .fill = true, .tone = KIT_TONE_MUTED);
+                        kit_well(ui) { kit_text(ui, "git log --oneline -5", .mono = true, .small = true); }
+                    }
+                }
+                cui_pop_id(ui);
+            }
+        }
+        kit_card_box(ui, .rows = true) {
+            for (int i = 0; i < 2; i++)
+                if (kit_list_item(ui, GF(menu_long_item, KIT_TN("n", i + 1)), CUI_ICON_FOLDER, NULL)) g->nav = i;
+        }
+    }
+    kit_dialog(ui, G(ov_dialog_title), &g->dialog, .description = G(ov_dialog_desc)) {
         kit_dialog_footer(ui) {
             if (kit_button(ui, "g-dl-cancel", G(ov_cancel), KIT_BUTTON_NEUTRAL, true)) g->dialog = false;
             if (kit_button(ui, "g-dl-ok", G(ov_ok), KIT_BUTTON_DANGER, true)) g->dialog = false;
         }
     }
-    kit_dialog(ui, G(ov_long_title), &g->long_dialog, .width = 460) {
+    kit_dialog(ui, G(ov_long_title), &g->long_dialog, .size = KIT_DIALOG_FORM) {
         for (int i = 0; i < 30; i++) {
             cui_push_id_int(ui, i);
             kit_text(ui, GF(ov_long_para, KIT_TN("n", i + 1)), .fill = true);
@@ -567,9 +591,52 @@ static void page_overlays(cui_ctx *ui, gallery *g) {
             if (kit_button(ui, "g-ll-ok", G(ov_close), KIT_BUTTON_PRIMARY, true)) g->long_dialog = false;
         }
     }
-    kit_modal(ui, "g-modal", &g->modal, .width = 720, .height = 480) {
-        cui_column(ui, .width = CUI_FILL, .pad = 24, .gap = 12) {
-            kit_title(ui, G(ov_modal_title));
+    kit_dialog(ui, G(ov_form_title), &g->form_dialog, .size = KIT_DIALOG_LONG, .description = G(ov_popover_text)) {
+        kit_dialog_main(ui) {   /* what is written */
+            kit_form(ui, G(ov_form_name), NULL) { kit_input(ui, "g-fd-name", g->form_name, sizeof g->form_name, .framed = true, .autofocus = true, .placeholder = G(fields_placeholder)); if (!g->form_name[0]) kit_form_hint(ui, G(ov_form_empty), KIT_TONE_ERROR); }
+            kit_form(ui, G(ov_form_text), G(ov_form_text_hint)) { kit_textarea(ui, "g-fd-text", g->form_text, sizeof g->form_text, .framed = true, .height = kit_dialog_spare(ui, "g-fd-spare", 120)); }
+        }
+        kit_dialog_side(ui) {   /* what is chosen */
+            const char *sel[3] = { G(sel_small), G(sel_medium), G(sel_large) };
+            kit_form(ui, G(menus_field), NULL) {
+                kit_select_field(ui, "g-fd-sel", sel[g->select_field]) {
+                    for (int i = 0; i < 3; i++)
+                        if (kit_menu_item(ui, sel[i], .checked = g->select_field == i)) g->select_field = i;
+                }
+            }
+            for (int i = 0; i < 2; i++) {
+                cui_push_id_int(ui, i);
+                if (kit_form_switch(ui, "g-fd-sw", i ? G(menu_disabled) : G(menu_checked), i ? NULL : G(ov_dialog_desc), g->form_sw[i])) g->form_sw[i] = !g->form_sw[i];
+                cui_pop_id(ui);
+            }
+        }
+        kit_dialog_footer(ui) {
+            if (kit_button(ui, "g-fd-cancel", G(ov_cancel), KIT_BUTTON_NEUTRAL, true)) g->form_dialog = false;
+            if (kit_button(ui, "g-fd-ok", G(ov_close), KIT_BUTTON_PRIMARY, g->form_name[0] != 0)) g->form_dialog = false;
+        }
+    }
+    kit_dialog(ui, G(ov_pick_title), &g->pick_dialog, .size = KIT_DIALOG_PICK, .fill = true) {   /* its own scroll, the search over it */
+        cui_column(ui, .width = CUI_FILL, .height = CUI_FILL) {
+            cui_box(ui, .width = CUI_FILL, .pad_x = KIT_DIALOG_PAD, .pad_top = 12, .pad_bottom = 10) { kit_search_field(ui, "g-pd-q", g->pick_query, sizeof g->pick_query, G(fields_placeholder), true, NULL); }
+            cui_scroll(ui, .id = "g-pd-list", .width = CUI_FILL, .height = CUI_FILL) {
+                cui_column(ui, .width = CUI_FILL, .pad_x = KIT_DIALOG_PAD, .pad_bottom = 10, .gap = 6) {
+                    for (int i = 0; i < 40; i++) {
+                        const char *name = GF(menu_long_item, KIT_TN("n", i + 1));
+                        if (g->pick_query[0] && !strstr(name, g->pick_query)) continue;
+                        cui_push_id_int(ui, i);
+                        kit_checkbox(ui, "g-pd-on", name, &g->picked[i]);
+                        cui_pop_id(ui);
+                    }
+                }
+            }
+        }
+        kit_dialog_footer(ui) {
+            if (kit_button(ui, "g-pd-ok", G(ov_close), KIT_BUTTON_PRIMARY, true)) g->pick_dialog = false;
+        }
+    }
+    kit_modal(ui, "g-modal", &g->modal, .size = KIT_DIALOG_PICK) {
+        kit_dialog_head(ui, G(ov_modal_title), NULL, &g->modal);
+        cui_column(ui, .width = CUI_FILL, .pad_x = KIT_DIALOG_PAD, .pad_bottom = KIT_DIALOG_PAD, .gap = 12) {
             kit_text(ui, G(ov_popover_text), .fill = true, .tone = KIT_TONE_MUTED);
             kit_actions(ui, false) {   /* a body's buttons: a row at the right here, a dialog's footer in a dialog */
                 if (kit_button(ui, "g-m-close", G(ov_close), KIT_BUTTON_PRIMARY, true)) g->modal = false;

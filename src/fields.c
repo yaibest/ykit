@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define FIELD_H 34.0f        /* a framed input's height (a dialog's form) */
 #define CELL_W 36.0f         /* an hour, a minute, in the time's panel */
 #define CELL_H 28.0f
 #define DAY_D 28.0f          /* a day's toggle, across */
@@ -79,17 +78,15 @@ typedef struct { char text[32]; bool begun, focused; int64_t value; } typed_stat
 
 /* true: the text changed. *opened: its panel's id, for kit_popover right after */
 static bool typed_field(cui_ctx *ui, const char *id, typed_state *st, const char *hint, const char *after, const char *icon, const char *tip, bool wrong, const char *panel) {
-    const kit_palette *p = kit_pal();
-    bool changed = false, open = cui_popover_is_open(ui, panel);
-    cui_row(ui, .id = id, .width = CUI_FILL, .min_width = KIT_TIME_FIELD_W, .height = CUI_PX(FIELD_H), .align = CUI_ALIGN_CENTER, .radius = KIT_RADIUS_ROW, .bg = kit_c(p->editor_bg), .border = 1,
-            .border_color = kit_c(wrong && !st->focused ? p->error : st->focused || open ? p->accent : p->border), .pad_left = 10, .pad_right = 3, .gap = 4) {
-        cui_push_id(ui, id);
+    bool changed = false, open = cui_popover_is_open(ui, panel), press = false;
+    cui_box(ui, .width = CUI_FILL, .min_width = KIT_TIME_FIELD_W) {
+        kit__field_box_begin(ui, id, st->focused || open, 10, 3, 4);
         changed = (kit_field_text(ui, "text", st->text, sizeof st->text, hint, false, 24, &st->focused) & CUI_CHANGED) != 0;
-        if (after) kit_text(ui, after, .small = true, .tone = KIT_TONE_DIM, .nowrap = true);
-        bool press = kit_icon_button(ui, icon, tip);
-        cui_pop_id(ui);
-        if (press) cui_popover_toggle(ui, panel);
+        if (after) kit_text(ui, after, .small = true, .tone = wrong && !st->focused ? KIT_TONE_ERROR : KIT_TONE_MUTED, .nowrap = true);
+        press = kit_icon_button(ui, icon, tip);
+        kit__field_box_end(ui);
     }
+    if (press) cui_popover_toggle(ui, panel);
     return changed;
 }
 

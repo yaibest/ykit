@@ -2,7 +2,7 @@
 #include "kit_tr_ids.h"
 
 /* the ids in order (sorted: kit_tr_find searches them) */
-static const char *const names[101] = {
+static const char *const names[102] = {
     "kit-alert-caution",
     "kit-alert-important",
     "kit-alert-note",
@@ -12,6 +12,7 @@ static const char *const names[101] = {
     "kit-cancel",
     "kit-choose-month",
     "kit-choose-year",
+    "kit-close",
     "kit-compare-beside",
     "kit-compare-divider",
     "kit-confirm",
@@ -107,15 +108,15 @@ static const char *const names[101] = {
 };
 
 /* 0 plain text, 1 only $platform in it, 2 other variables */
-static const unsigned char kinds[101] = {
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2,
-    0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0,
+static const unsigned char kinds[102] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0,
+    2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0,
 };
 
 /* en-US */
-static const char *const t_en_US[101] = {
+static const char *const t_en_US[102] = {
     "Caution",
     "Important",
     "Note",
@@ -125,6 +126,7 @@ static const char *const t_en_US[101] = {
     "Cancel",
     "Choose a month and year",
     "Choose a year",
+    "Close",
     "Side by side",
     "Divider",
     "Confirm",
@@ -220,7 +222,7 @@ static const char *const t_en_US[101] = {
 };
 
 /* zh-CN: NULL where it has none (the next table down gives it) */
-static const char *const t_zh_CN[101] = {
+static const char *const t_zh_CN[102] = {
     "\346\263\250\346\204\217",
     "\351\207\215\350\246\201",
     "\350\257\264\346\230\216",
@@ -230,6 +232,7 @@ static const char *const t_zh_CN[101] = {
     "\345\217\226\346\266\210",
     "\351\200\211\346\213\251\345\271\264\346\234\210",
     "\351\200\211\346\213\251\345\271\264\344\273\275",
+    "\345\205\263\351\227\255",
     "\345\271\266\346\216\222",
     "\346\273\221\345\212\250\345\257\271\346\257\224",
     "\347\241\256\345\256\232",
@@ -326,7 +329,7 @@ static const char *const t_zh_CN[101] = {
 
 #if KIT_TR_PSEUDO
 /* en-XA: made from en-US (accented, 40 % longer, bracketed) */
-static const char *const t_en_XA[101] = {
+static const char *const t_en_XA[102] = {
     "[\303\207\303\245\303\273\305\243\303\256\303\266\303\261 \303\266\303\261\303\251]",
     "[\303\216mp\303\266\305\225\305\243\303\245\303\261\305\243 \303\266\303\261\303\251]",
     "[\303\221\303\266\305\243\303\251 \303\266\303\261]",
@@ -336,6 +339,7 @@ static const char *const t_en_XA[101] = {
     "[\303\207\303\245\303\261\303\247\303\251\304\274 \303\266\303\261\303\251]",
     "[\303\207\304\245\303\266\303\266\305\241\303\251 \303\245 m\303\266\303\261\305\243\304\245 \303\245\303\261\304\217 \303\275\303\251\303\245\305\225 \303\266\303\261\303\251 \305\243\305\265\303\266]",
     "[\303\207\304\245\303\266\303\266\305\241\303\251 \303\245 \303\275\303\251\303\245\305\225 \303\266\303\261\303\251 \305\243]",
+    "[\303\207\304\274\303\266\305\241\303\251 \303\266\303\261]",
     "[\305\240\303\256\304\217\303\251 b\303\275 \305\241\303\256\304\217\303\251 \303\266\303\261\303\251]",
     "[\304\216\303\256v\303\256\304\217\303\251\305\225 \303\266\303\261\303\251]",
     "[\303\207\303\266\303\261f\303\256\305\225m \303\266\303\261\303\251]",
@@ -431,7 +435,7 @@ static const char *const t_en_XA[101] = {
 };
 
 /* ar-XB: made from en-US (right to left marks) */
-static const char *const t_ar_XB[101] = {
+static const char *const t_ar_XB[102] = {
     "\342\200\217Caution\342\200\217",
     "\342\200\217Important\342\200\217",
     "\342\200\217Note\342\200\217",
@@ -441,6 +445,7 @@ static const char *const t_ar_XB[101] = {
     "\342\200\217Cancel\342\200\217",
     "\342\200\217Choose a month and year\342\200\217",
     "\342\200\217Choose a year\342\200\217",
+    "\342\200\217Close\342\200\217",
     "\342\200\217Side by side\342\200\217",
     "\342\200\217Divider\342\200\217",
     "\342\200\217Confirm\342\200\217",
@@ -549,4 +554,4 @@ static const kit_tr_lang langs[] = {
 
 static kit_tr_state state;   /* (i18n.c's: the tables in use, the packs, the text kept) */
 
-const kit_tr_catalog kit_tr_kit = { "kit", 101, names, kinds, langs, (int)(sizeof langs / sizeof langs[0]), &state };
+const kit_tr_catalog kit_tr_kit = { "kit", 102, names, kinds, langs, (int)(sizeof langs / sizeof langs[0]), &state };

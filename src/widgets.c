@@ -33,7 +33,7 @@ void kit_text_ex(cui_ctx *ui, const char *text, const kit_text_opts *o) {
 
 bool kit_menu_begin_ex(cui_ctx *ui, const char *id, const kit_menu_opts *o) {
     if (o->anchor.w > 0) cui_popover_anchor(ui, id, o->anchor);
-    return cui_popover_begin(ui, id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .menu = true, .motion = o->motion });
+    return cui_popover_begin(ui, id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .menu = true, .motion = o->motion, .max_height = o->max_height });
 }
 
 void kit_menu_end(cui_ctx *ui) { cui_popover_end(ui); }
@@ -68,8 +68,13 @@ static void paint_menu_badge(cui_ctx *ui, cui_rect r, void *user) {
 
 static void paint_menu_avatar(cui_ctx *ui, cui_rect r, void *user) { kit_paint_avatar(ui, user, r.x + r.w / 2, r.y + r.h / 2, r.w); }
 
+static void paint_menu_tile(cui_ctx *ui, cui_rect r, void *user) { kit_tile_paint(ui, user, r); }
+
 bool kit_menu_item_ex(cui_ctx *ui, const char *label, const kit_menu_item_opts *o) {
     const char *keys = o->shortcut ? o->shortcut : ui_keys(o->keys);
+    if (o->tile)
+        return cui_menu_item(ui, label, .icon_paint = paint_menu_tile, .icon_user = o->tile, .icon_user_size = sizeof *o->tile, .shortcut = keys,
+                             .checked = o->checked, .disabled = o->disabled, .danger = o->danger);
     if (o->avatar && o->avatar->on)
         return cui_menu_item(ui, label, .icon_paint = paint_menu_avatar, .icon_user = o->avatar, .icon_user_size = sizeof *o->avatar, .shortcut = keys,
                              .checked = o->checked, .disabled = o->disabled, .danger = o->danger);
@@ -90,51 +95,6 @@ bool kit_menu_item_ex(cui_ctx *ui, const char *label, const kit_menu_item_opts *
 
 void kit_menu_separator(cui_ctx *ui) { cui_menu_separator(ui); }
 
-/* ---- dialogs ---- */
-
-/* A dialog never taller than the window: its body scrolls in the room the title, the footer and the margins leave,
- * as tall as its content up to that (the content's height as the last frame measured it; the first frame fits it,
- * hidden by the dialog's fade in); the footer is outside the scroll, always in view. */
-#define DIALOG_DEPTH 8          /* dialogs open in one another; deeper ones are not limited */
-#define DIALOG_CHROME 236.0f    /* the title, the footer, the padding and the margins around the body */
-#define DIALOG_DESC 56.0f       /* a description's two lines */
-static bool dialog_scroll[DIALOG_DEPTH];   /* each open dialog's body scroll still open (closed by the footer) */
-static int dialog_depth;
-
-bool kit_dialog_begin_ex(cui_ctx *ui, const char *title, bool *open, const kit_dialog_opts *o) {
-    if (!cui_dialog_begin(ui, title, open, &(cui_dialog_opts){ .width = o->width > 0 ? o->width : 440, .description = o->description })) return false;
-    bool limit = dialog_depth < DIALOG_DEPTH;
-    if (limit) {
-        float room = cui_viewport_size(ui).y - DIALOG_CHROME - (o->description ? DIALOG_DESC : 0);
-        if (room < 120) room = 120;
-        cui_scroll_info si = cui_scroll_get(ui, "kit-dialog-body");
-        float h = si.content_h > 0 ? (si.content_h < room ? si.content_h : room) : 0;
-        cui_scroll_begin(ui, &(cui_scroll_opts){ .id = "kit-dialog-body", .width = CUI_FILL, .height = h > 0 ? CUI_PX(h) : (cui_size){ 0 }, .gap = 12,
-                                                 .fade_edges = true });
-        dialog_scroll[dialog_depth] = true;
-    }
-    dialog_depth++;
-    return true;
-}
-
-void kit_dialog_end(cui_ctx *ui) {
-    if (dialog_depth > 0 && --dialog_depth < DIALOG_DEPTH && dialog_scroll[dialog_depth]) { cui_scroll_end(ui); dialog_scroll[dialog_depth] = false; }
-    cui_dialog_end(ui);
-}
-
-void kit_dialog_footer_begin(cui_ctx *ui) {
-    int top = dialog_depth - 1;
-    if (top >= 0 && top < DIALOG_DEPTH && dialog_scroll[top]) { cui_scroll_end(ui); dialog_scroll[top] = false; }   /* the footer outside it */
-    cui_dialog_footer_begin(ui);
-}
-void kit_dialog_footer_end(cui_ctx *ui) { cui_dialog_footer_end(ui); }
-
-void kit_actions_begin(cui_ctx *ui, bool dialog) {
-    if (dialog) kit_dialog_footer_begin(ui);
-    else cui_row_begin(ui, &(cui_box){ .width = CUI_FILL, .gap = 8, .justify = CUI_JUSTIFY_END, .align = CUI_ALIGN_CENTER, .pad_top = 8 });
-}
-void kit_actions_end(cui_ctx *ui, bool dialog) { if (dialog) kit_dialog_footer_end(ui); else cui_box_end(ui); }
-
 /* ---- small parts ---- */
 
 void kit_tooltip(cui_ctx *ui, const char *text, int keys) { cui_tooltip(ui, ui_tip(text, keys)); }
@@ -147,7 +107,7 @@ void kit_hover_card_rect_end(cui_ctx *ui) { cui_hover_card_end(ui); }
 /* a 1 px line in the middle of 9: boxes, not a canvas (a canvas takes the pointer, and every separator
  * of a menu would be one part with one id) */
 void kit_separator(cui_ctx *ui) {
-    cui_column(ui, .width = CUI_FILL, .height = CUI_PX(9), .pad_top = 4) { cui_box(ui, .width = CUI_FILL, .height = CUI_PX(1), .bg = kit_c(kit_pal()->border)) {} }
+    cui_column(ui, .width = CUI_FILL, .height = CUI_PX(9), .pad_top = 4) { cui_box(ui, .width = CUI_FILL, .height = CUI_PX(1), .bg = kit_c(kit_pal()->popup_rule)) {} }
 }
 
 void kit_toast(cui_ctx *ui, const char *text, int tone) {
@@ -169,7 +129,6 @@ void kit_alert(cui_ctx *ui, const char *title, const char *description, int tone
 }
 
 void kit_menu_label(cui_ctx *ui, const char *text) { cui_menu_label(ui, text); }
-void kit_menu_keep_check_column(cui_ctx *ui) { cui_menu_keep_check_column(ui); }
 
 
 void kit_badge(cui_ctx *ui, const char *text, const char *icon) { cui_badge(ui, text, .icon = icon, .size = CUI_SIZE_SM); }
@@ -274,7 +233,7 @@ static void paint_check(cui_ctx *ui, cui_rect r, void *user) {
     const kit_palette *p = kit_pal();
     float cy = r.y + r.h / 2;
     /* hovered: the box's outline and the text darker, no band (the box lines up with what is under it) */
-    kit_color border = kit_alpha(p->text_dim, p->text_dim.a * (c->hovered ? 1.0f : 0.55f));
+    kit_color border = c->hovered ? p->text_dim : p->check_border;
     kit_icon_checkbox(ui, r.x + 7, cy, c->on ? 1 : -1, kit_c(p->accent_fill), kit_c(border), kit_c(p->text_on_accent));
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ r.x + 21, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, r.y, r.h) },
                   kit_c(c->hovered ? p->text : p->text_muted), c->label, -1);

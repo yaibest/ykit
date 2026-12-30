@@ -7,6 +7,7 @@
  * Modified: C structs, a registry and a JSON theme format of our own. */
 #include "ykit/theme.h"
 #include "i18n/kit_tr_ids.h"   /* (the built-in themes' names: kit_theme_label) */
+#include <math.h>
 #include <string.h>
 
 /* ---- colors ---- */
@@ -74,6 +75,49 @@ static kit_color yc__ink(kit_color text, bool dark) {
     return c;
 }
 
+/* A color's lightness as it is seen (CIE L*, 0..100): equal steps look equal, which steps of sRGB do not. */
+static float yc__linear(float v) { return v <= 0.04045f ? v / 12.92f : powf((v + 0.055f) / 1.055f, 2.4f); }
+float kit_lightness(kit_color c) {
+    float y = 0.2126f * yc__linear(c.r) + 0.7152f * yc__linear(c.g) + 0.0722f * yc__linear(c.b);
+    return y > 0.008856f ? 116.0f * cbrtf(y) - 16.0f : 903.3f * y;
+}
+
+/* `from` mixed with `ink` until its lightness is `to` */
+static kit_color yc__lift(kit_color from, kit_color ink, float to) {
+    float a = 0, b = 1;
+    for (int i = 0; i < 16; i++) {
+        float m = (a + b) / 2;
+        if (kit_lightness(kit_mix(ink, from, m)) < to) a = m; else b = m;
+    }
+    return kit_mix(ink, from, b);
+}
+
+/* What floats over the window stays close to the page's color and is told apart by its line (the look the person chose:
+ * docs of ycode, design/ui/surfaces.md). A theme's own popup color is not enough to go by: in 15 of the 22 built-in themes it is
+ * less than 5 of 100 from the card's, in some the wrong way (a light theme's popup darker than its page). */
+#define POPUP_STEP 2.5f      /* dark: so much lighter than the card, of 100 */
+#define POPUP_EDGE 0.22f     /* the line: ink over the popup's color */
+
+static void yc__floating(const kit_theme_tokens *t, kit_palette *p) {
+    bool d = t->dark;
+    kit_color ink = p->ink, white = H(FFFFFF), black = H(000000);
+    if (d) p->popup_bg = yc__lift(t->card, ink, kit_lightness(t->card) + POPUP_STEP);
+    else p->popup_bg = kit_lightness(t->popup) < kit_lightness(t->card) ? t->card : t->popup;
+    p->popup_border = kit_mix(ink, p->popup_bg, POPUP_EDGE);
+    p->popup_hover = kit_alpha(ink, d ? 0.085f : 0.06f);
+    p->popup_rule = kit_alpha(ink, 0.09f);
+    p->inset = kit_alpha(d ? black : ink, d ? 0.1f : 0.025f);
+    p->field_bg = d ? t->frame : kit_mix(ink, p->popup_bg, 0.03f);
+    p->field_border = kit_mix(ink, p->popup_bg, d ? 0.2f : 0.14f);
+    p->field_border_hover = kit_mix(ink, p->popup_bg, 0.26f);
+    p->field_ring = kit_alpha(t->accent, d ? 0.24f : 0.2f);
+    p->button_bg = d ? kit_alpha(ink, 0.07f) : white;
+    p->button_border = p->field_border;
+    p->error_fill = d ? kit_mix(t->error, black, 0.72f) : t->error;
+    p->check_border = kit_mix(ink, p->popup_bg, 0.34f);
+    p->scrim = p->scrim_strong = kit_alpha(black, d ? 0.5f : 0.26f);   /* one darkness behind every dialog */
+}
+
 void kit_palette_build(const kit_theme_tokens *t, kit_palette *p) {
     bool d = t->dark;
     kit_color white = H(FFFFFF), black = H(000000), ink = yc__ink(t->text, d);
@@ -85,17 +129,14 @@ void kit_palette_build(const kit_theme_tokens *t, kit_palette *p) {
     p->dark = d;
     p->frame_bg = t->frame;
     p->sidebar_bg = p->editor_bg = t->card;
-    p->popup_bg = t->popup;
     p->tab_fill = kit_mix(tab, t->card, fill);
     p->tab_edge = kit_mix(tab, t->card, edge);
     p->ink = ink;
+    yc__floating(t, p);
     p->group_bg = kit_mix(ink, t->card, d ? 0.035f : 0.03f);
     p->border = kit_mix(ink, t->card, d ? 0.07f : 0.09f);
-    p->popup_border = kit_alpha(ink, d ? 0.09f : 0.08f);
     p->shadow = kit_alpha(black, d ? 0.5f : 0.14f);
     p->tab_divider = kit_alpha(ink, d ? 0.08f : 0.1f);
-    p->scrim = kit_alpha(black, d ? 0.4f : 0.08f);
-    p->scrim_strong = kit_alpha(black, d ? 0.5f : 0.3f);
     p->text = t->text;
     p->text_muted = t->text_muted;
     p->text_dim = t->text_dim;

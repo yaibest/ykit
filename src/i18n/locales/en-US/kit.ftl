@@ -8,6 +8,7 @@
 kit-reset = Reset
 # the question before something is deleted (kit_confirm): its buttons, when the caller names none
 kit-cancel = Cancel
+kit-close = Close
 kit-confirm = Confirm
 # the time's and the date's fields: their buttons' tips, the headings over the hours and the minutes
 kit-time-pick = Pick a time

@@ -52,15 +52,17 @@ static void paint_switch(cui_ctx *ui, cui_rect r, void *user) {
     cui_draw_rect(ui, (cui_rect){ x, track.y + 2, knob, knob }, CUI_CORNERS(knob / 2), kit_c(p->switch_knob));
 }
 
-bool kit_switch(cui_ctx *ui, const char *id, bool on) {
+static bool switch_in(cui_ctx *ui, const char *id, bool on, float w, float h) {
     char aid[96];
     kit__snprintf(aid, sizeof aid, "%s-slide", id);
     switch_paint s = { cui_animate_spring(ui, cui_make_id(ui, aid), on ? 1.0f : 0.0f, 0.14f, 0), kit_hovering(ui, id) };
-    /* the hit area a ring larger than the switch, as Winc's */
-    bool clicked = kit_painted(ui, id, CUI_PX(SWITCH_W + 12), CUI_PX(SWITCH_H + 12), paint_switch, &s, sizeof s).clicked;
+    bool clicked = kit_painted(ui, id, CUI_PX(w), CUI_PX(h), paint_switch, &s, sizeof s).clicked;
     if (s.hovered) cui_set_cursor(ui, CUI_CURSOR_HAND);
     return clicked;
 }
+
+bool kit_switch(cui_ctx *ui, const char *id, bool on) { return switch_in(ui, id, on, SWITCH_W + 12, SWITCH_H + 12); }   /* the hit area a ring larger than the switch, as Winc's */
+bool kit__switch_end(cui_ctx *ui, const char *id, bool on) { return switch_in(ui, id, on, SWITCH_W, 20); }   /* its right edge the row's, its middle the first line's */
 
 /* ---- the stepper: − value + ---- */
 
@@ -116,24 +118,21 @@ typedef struct { char labels[SEG_MAX][48]; int n, index, hovered; float seg_w, s
 static void paint_segmented(cui_ctx *ui, cui_rect r, void *user) {
     const segmented_paint *s = user;
     const kit_palette *p = kit_pal();
-    /* under it: the group's color (a setting row's) */
-    uint32_t track = kit_argb_over(kit_argb(p->group_bg), p->hover);
-    cui_color raised, edge;
-    kit_segment_colors(track, &raised, &edge);
+    /* laid over whatever is under it (a page's section, a dialog, a popover) */
+    cui_color raised = p->dark ? kit_c(kit_alpha(p->ink, 0.13f)) : kit_c(p->switch_knob), edge = kit_c(kit_alpha(p->ink, 0.08f));
     bool rtl = cui_paint_rtl(ui);
     *(bool *)cui_state(ui, s->rtl_id, sizeof(bool)) = rtl;
-    cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW + 2), kit_over(p->group_bg, p->hover));
+    cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW + 2), kit_c(p->popup_hover));
     if (s->index >= 0) {
         cui_rect slot = { rtl ? r.x + r.w - 2 - s->slot_x - s->seg_w : r.x + 2 + s->slot_x, r.y + 2, s->seg_w, r.h - 4 };
-        cui_draw_rect(ui, slot, CUI_CORNERS(KIT_RADIUS_ROW), edge);
-        cui_draw_rect(ui, (cui_rect){ slot.x + 0.5f, slot.y + 0.5f, slot.w - 1, slot.h - 1 }, CUI_CORNERS(KIT_RADIUS_ROW - 0.5f), raised);
+        if (!p->dark) cui_draw_rect(ui, (cui_rect){ slot.x - 0.5f, slot.y - 0.5f, slot.w + 1, slot.h + 1 }, CUI_CORNERS(KIT_RADIUS_ROW + 0.5f), edge);
+        cui_draw_rect(ui, slot, CUI_CORNERS(KIT_RADIUS_ROW), raised);
     }
-    kit_color track_c = kit_rgb_hex(track & 0xffffff);
     for (int i = 0; i < s->n; i++) {
         float off = 2 + (float)i * (s->seg_w + SEGMENT_GAP);
         cui_rect seg = { rtl ? r.x + r.w - off - s->seg_w : r.x + off, r.y + 2, s->seg_w, r.h - 4 };
         bool sel = i == s->index, hov = i == s->hovered;
-        if (hov && !sel) cui_draw_rect(ui, seg, CUI_CORNERS(KIT_RADIUS_ROW), kit_over(track_c, p->hover));
+        if (hov && !sel) cui_draw_rect(ui, seg, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(p->hover));
         float w = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, s->labels[i], -1).width;
         bool cut = w > seg.w - 8;   /* (kit_segmented_in, narrower than its labels: each clipped to its segment) */
         if (cut) cui_push_clip(ui, (cui_rect){ seg.x + 4, seg.y, seg.w - 8, seg.h });
@@ -201,20 +200,36 @@ static void paint_select(cui_ctx *ui, cui_rect r, void *user) {
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x + 10 + room - w, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) }, kit_c(p->text_muted), shown, -1);
 }
 
-#define SELECT_FIELD_H 34.0f   /* a framed input's height (a dialog's form) */
-
 typedef struct { char text[160]; bool hovered, open; } select_field_paint;
+
+void kit__field_frame(cui_ctx *ui, cui_rect r, bool hovered, bool focused) {
+    const kit_palette *p = kit_pal();
+    if (focused) cui_draw_rect_border(ui, (cui_rect){ r.x - 3, r.y - 3, r.w + 6, r.h + 6 }, CUI_CORNERS(KIT_RADIUS_FIELD + 3), (cui_color){ 0, 0, 0, 0 }, kit_c(p->field_ring), 3);
+    cui_draw_rect_border(ui, r, CUI_CORNERS(KIT_RADIUS_FIELD), kit_c(p->field_bg), kit_c(focused ? p->accent : hovered ? p->field_border_hover : p->field_border), 1);
+}
+
+static void paint_field_frame(cui_ctx *ui, cui_rect r, void *user) { const bool *b = user; kit__field_frame(ui, r, b[0], b[1]); }
+
+void kit__field_box_begin(cui_ctx *ui, const char *id, bool focused, float pad_left, float pad_right, float gap) {
+    cui_rect at = cui_get_rect(ui, cui_make_id(ui, id));
+    cui_vec2 m = cui_mouse_pos(ui);
+    bool st[2] = { m.x >= at.x && m.x < at.x + at.w && m.y >= at.y && m.y < at.y + at.h, focused };
+    cui_box_begin(ui, &(cui_box){ .id = id, .dir = CUI_STACK, .width = CUI_FILL, .height = CUI_PX(KIT_FIELD_H) });
+    cui_push_id(ui, id);
+    cui_canvas_ex(ui, "kit-frame", CUI_FILL, CUI_FILL, paint_field_frame, st, sizeof st, &(cui_canvas_opts){ .no_input = true, .unclipped = true });
+    cui_row_begin(ui, &(cui_box){ .width = CUI_FILL, .height = CUI_FILL, .align = CUI_ALIGN_CENTER, .pad_left = pad_left, .pad_right = pad_right, .gap = gap });
+}
+void kit__field_box_end(cui_ctx *ui) { cui_box_end(ui); cui_pop_id(ui); cui_box_end(ui); }
 
 static void paint_select_field(cui_ctx *ui, cui_rect r, void *user) {
     const select_field_paint *s = user;
     const kit_palette *p = kit_pal();
-    cui_draw_rect_border(ui, r, CUI_CORNERS(KIT_RADIUS_ROW), s->hovered || s->open ? kit_over(p->editor_bg, p->hover) : kit_c(p->editor_bg),
-                         s->open ? kit_c(p->accent) : kit_c(p->border), 1.0f);
-    float room = r.w - 12 - 30;
+    kit__field_frame(ui, r, s->hovered, s->open);
+    float room = r.w - 10 - 30;
     char shown[160];
     kit_fit_text(ui, CUI_FONT_BODY, KIT_FONT, s->text, room, false, shown, sizeof shown);
-    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x + 12, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) }, kit_c(p->text), shown, -1);
-    kit_icon_chevron(ui, r.x + r.w - 16, r.y + r.h / 2, 5.0f, 1.57079633f, kit_c(p->text_dim));
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x + 10, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) }, kit_c(p->text), shown, -1);
+    kit_icon_chevron(ui, r.x + r.w - 16, r.y + r.h / 2, 5.0f, 1.57079633f, kit_c(p->text_muted));
 }
 
 bool kit_select_field_begin(cui_ctx *ui, const char *id, const char *value) {
@@ -225,7 +240,7 @@ bool kit_select_field_begin(cui_ctx *ui, const char *id, const char *value) {
     kit__snprintf(s.text, sizeof s.text, "%s", value ? value : "");
     s.hovered = kit_hovering(ui, id);
     s.open = cui_popover_is_open(ui, mid);
-    if (kit_painted(ui, id, CUI_FILL, CUI_PX(SELECT_FIELD_H), paint_select_field, &s, sizeof s).clicked) cui_popover_toggle(ui, mid);
+    if (cui_canvas_ex(ui, id, CUI_FILL, CUI_PX(KIT_FIELD_H), paint_select_field, &s, sizeof s, &(cui_canvas_opts){ .unclipped = true }).clicked) cui_popover_toggle(ui, mid);   /* (its ring is outside it) */
     if (s.hovered) cui_set_cursor(ui, CUI_CURSOR_HAND);
     cui_rect at = cui_last_rect(ui);
     return kit_menu_begin_ex(ui, mid, &(kit_menu_opts){ .placement = CUI_PLACE_BOTTOM_START, .width = at.w > 160 ? at.w : 160 });
@@ -304,17 +319,6 @@ int kit_date_range(cui_ctx *ui, const char *id, const char *text, const char *ti
     return ret;
 }
 
-/* ---- the modal card ---- */
-
-bool kit_modal_begin_ex(cui_ctx *ui, const char *id, bool *open, const kit_modal_opts *o) {
-    const kit_palette *p = kit_pal();
-    return cui_modal_begin(ui, id, open, &(cui_modal_opts){ .width = o->width, .height = o->height, .margin = 32, .radius = KIT_RADIUS_CARD,
-                                                            .bg = kit_c(p->editor_bg), .border_color = kit_c(p->popup_border),
-                                                            .scrim = kit_c(p->scrim_strong) });   /* Winc's settings: scrim_strong */
-}
-
-void kit_modal_end(cui_ctx *ui) { cui_modal_end(ui); }
-
 /* ---- a page's sections and their rows ----
  * A section: its title over a box in the group color; rows in it with a separator between them
  * inset 14 from the box's edges. The row's name at the left (a description under it makes it 54
@@ -322,12 +326,16 @@ void kit_modal_end(cui_ctx *ui) { cui_modal_end(ui); }
 
 static struct { int rows; bool in; } SEC;
 
-void kit_section_begin(cui_ctx *ui, const char *title) {
+static void section_box(cui_ctx *ui) {   /* set in, whatever it stands on: a page, a dialog */
     const kit_palette *p = kit_pal();
+    cui_column_begin(ui, &(cui_box){ .width = CUI_FILL, .bg = kit_c(p->inset), .border = 1, .border_color = kit_c(p->popup_rule), .radius = KIT_RADIUS_POPUP });
+}
+
+void kit_section_begin(cui_ctx *ui, const char *title) {
     cui_column_begin(ui, &(cui_box){ .width = CUI_FILL });
     if (title && *title)
-        cui_row(ui, .width = CUI_FILL, .height = CUI_PX(TITLE_H), .align = CUI_ALIGN_CENTER) { kit_text(ui, title, .small = true, .tone = KIT_TONE_DIM, .nowrap = true); }
-    cui_column_begin(ui, &(cui_box){ .width = CUI_FILL, .bg = kit_c(p->group_bg), .radius = KIT_RADIUS_CARD });
+        cui_row(ui, .width = CUI_FILL, .height = CUI_PX(TITLE_H), .align = CUI_ALIGN_CENTER) { kit_text(ui, title, .small = true, .tone = KIT_TONE_MUTED, .nowrap = true); }
+    section_box(ui);
     SEC.rows = 0;
     SEC.in = true;
 }
@@ -335,12 +343,12 @@ void kit_section_begin(cui_ctx *ui, const char *title) {
 void kit_section_head_begin(cui_ctx *ui, const char *title) {
     cui_column_begin(ui, &(cui_box){ .width = CUI_FILL });
     cui_row_begin(ui, &(cui_box){ .width = CUI_FILL, .min_height = TITLE_H, .align = CUI_ALIGN_CENTER, .gap = 8 });
-    cui_row(ui, .width = CUI_FILL) { kit_text(ui, title ? title : "", .small = true, .tone = KIT_TONE_DIM, .nowrap = true); }
+    cui_row(ui, .width = CUI_FILL) { kit_text(ui, title ? title : "", .small = true, .tone = KIT_TONE_MUTED, .nowrap = true); }
 }
 
 void kit_section_head_end(cui_ctx *ui) {
     cui_box_end(ui);
-    cui_column_begin(ui, &(cui_box){ .width = CUI_FILL, .bg = kit_c(kit_pal()->group_bg), .radius = KIT_RADIUS_CARD });
+    section_box(ui);
     SEC.rows = 0;
     SEC.in = true;
 }
@@ -353,7 +361,7 @@ void kit_section_end(cui_ctx *ui) {
 
 static void paint_rule(cui_ctx *ui, cui_rect r, void *user) {
     (void)user;
-    cui_draw_rect(ui, (cui_rect){ r.x + INSET, r.y, r.w - 2 * INSET, 1 }, CUI_CORNERS(0), kit_c(kit_pal()->separator));
+    cui_draw_rect(ui, (cui_rect){ r.x + INSET, r.y, r.w - 2 * INSET, 1 }, CUI_CORNERS(0), kit_c(kit_pal()->popup_rule));
 }
 
 typedef struct { bool hovered; } reset_paint;
@@ -393,7 +401,7 @@ void kit_setting_empty(cui_ctx *ui, const char *text) {
 void kit_section_note(cui_ctx *ui, const char *text) {
     section_rule(ui);
     cui_row(ui, .width = CUI_FILL, .pad_left = INSET, .pad_right = INSET, .pad_top = 10, .pad_bottom = 10) {
-        kit_text(ui, text, .small = true, .tone = KIT_TONE_DIM, .fill = true);
+        kit_text(ui, text, .small = true, .tone = KIT_TONE_MUTED, .fill = true);
     }
 }
 
@@ -460,19 +468,19 @@ static void paint_search_icon(cui_ctx *ui, cui_rect r, void *user) {
     kit_icon_search(ui, r.x + r.w / 2, r.y + r.h / 2, 0.86f, kit_c(kit_pal()->text_dim));
 }
 
-/* Winc's settings search: the editor's color, an accent ring with the keyboard, else a thin border;
- * the magnifier at the left */
+/* a boxed field like the others (metrics.h KIT_FIELD_H), the magnifier at its left */
 int kit_search_field(cui_ctx *ui, const char *id, char *buf, size_t cap, const char *placeholder, bool autofocus, bool *focused) {
-    const kit_palette *p = kit_pal();
     bool f = cui_focused_id(ui) == cui_make_id(ui, id) && cui_window_focused(ui);
     int r = 0;
-    cui_row(ui, .width = CUI_FILL, .height = CUI_PX(CONTROL_H), .align = CUI_ALIGN_CENTER, .radius = KIT_RADIUS_ROW, .bg = kit_c(p->editor_bg),
-            .border = f ? 1.5f : 1.0f, .border_color = kit_c(f ? p->accent : p->border), .pad_left = 4, .pad_right = 8, .gap = 2) {
-        cui_push_id(ui, id);   /* (another field of this kind may stand beside it) */
-        cui_canvas(ui, "kit-search-icon", CUI_PX(20), CUI_FILL, paint_search_icon, NULL, 0);
-        cui_pop_id(ui);
-        r = cui_input(ui, id, buf, cap, .bare = true, .placeholder = placeholder, .height = 20, .width = CUI_FILL, .autofocus = autofocus);
-    }
+    char box[96];
+    kit__snprintf(box, sizeof box, "%s-box", id);
+    cui_id at = cui_id_scope_now(ui);   /* (the text's id is the caller's, not under the box's) */
+    kit__field_box_begin(ui, box, f, 6, 8, 4);
+    cui_canvas(ui, "kit-search-icon", CUI_PX(20), CUI_FILL, paint_search_icon, NULL, 0);
+    cui_push_id_scope(ui, at);
+    r = cui_input(ui, id, buf, cap, .bare = true, .placeholder = placeholder, .height = 20, .width = CUI_FILL, .autofocus = autofocus);
+    cui_pop_id(ui);
+    kit__field_box_end(ui);
     if (focused) *focused = f;
     return r;
 }
@@ -519,8 +527,8 @@ bool kit_link(cui_ctx *ui, const char *id, const char *text) {
 }
 
 void kit_side_panel_begin(cui_ctx *ui, float width) {
-    cui_column_begin(ui, &(cui_box){ .width = CUI_PX(width), .height = CUI_FILL, .bg = kit_c(kit_pal()->group_bg), .pad_left = 8, .pad_right = 8,
-                                     .radius_tl = KIT_RADIUS_CARD, .radius_bl = KIT_RADIUS_CARD });   /* the card's left corners */
+    cui_column_begin(ui, &(cui_box){ .width = CUI_PX(width), .height = CUI_FILL, .bg = kit_c(kit_pal()->inset), .pad_left = 8, .pad_right = 8,
+                                     .radius_tl = KIT_RADIUS_DIALOG, .radius_bl = KIT_RADIUS_DIALOG });   /* the card's left corners */
 }
 
 void kit_side_panel_end(cui_ctx *ui) { cui_box_end(ui); }
