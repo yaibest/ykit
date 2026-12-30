@@ -32,6 +32,8 @@ void kit__elapsed(char *out, size_t cap, long m, long s);  /* "3m 10s" (the host
 const char *kit__keys(int id);
 void kit__icons_new_context(cui_ctx *ui);   /* icons.c: masks left at this address are another (freed) context's */
 #define ui_keys kit__keys
+bool kit__over_shown(cui_ctx *ui, bool open);   /* a menu, a popover or a dialog is built (open: what its begin said, given back) */
+bool kit__over(cui_ctx *ui);   /* one was open this frame or the last: what is pressed is its, or closes it */
 const char *kit__tip(const char *text, int keys);
 /* the buttons built now answer a dialog or a confirm (dialog.c): higher, the cancel filled with a line round it, the
  * one that deletes filled with the error's color */

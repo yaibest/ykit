@@ -83,7 +83,7 @@ bool kit_dialog_begin_ex(cui_ctx *ui, const char *title, bool *open, const kit_d
     int size = o->size < 0 || o->size > KIT_DIALOG_WIDE ? KIT_DIALOG_ASK : o->size;
     float w = o->width > 0 ? o->width : SIZES[size].w, h = o->width > 0 ? -1 : SIZES[size].h;
     cui_modal_opts m = panel(w, h);
-    if (!cui_modal_begin(ui, title, open, &m)) return false;
+    if (!kit__over_shown(ui, cui_modal_begin(ui, title, open, &m))) return false;
     frame *f = depth < DEPTH ? &F[depth] : NULL;
     depth++;
     kit_dialog_head(ui, title, o->description, open);
@@ -215,7 +215,7 @@ bool kit_form_switch(cui_ctx *ui, const char *id, const char *label, const char 
 bool kit_modal_begin_ex(cui_ctx *ui, const char *id, bool *open, const kit_modal_opts *o) {
     int size = o->size < 0 || o->size > KIT_DIALOG_WIDE ? KIT_DIALOG_ASK : o->size;
     cui_modal_opts m = panel(o->width > 0 ? o->width : SIZES[size].w, o->height > 0 ? o->height : o->width > 0 ? 520 : SIZES[size].h);
-    return cui_modal_begin(ui, id, open, &m);
+    return kit__over_shown(ui, cui_modal_begin(ui, id, open, &m));
 }
 
 void kit_modal_end(cui_ctx *ui) { cui_modal_end(ui); }

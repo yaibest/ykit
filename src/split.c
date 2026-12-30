@@ -10,7 +10,7 @@
 #define DEPTH 16       /* splits inside splits, built at once (the layout tree's, then a bot page, then its conversation's sub-agent panel); past it the
                         * deeper ones share a spare frame (their sizes may be off; the outer ones and the count stay right) */
 #define GRIP 5.0f      /* KIT_DIV_GRIP's length */
-#define DRAGS 8        /* dividers dragged or probed, by id; past it a new one is not remembered (not dragged, not probed) */
+#define DRAGS 24       /* dividers dragged or probed, by id; past it a new one is not remembered (not dragged, not probed) */
 
 typedef struct {
     kit_split_opts o;
@@ -181,7 +181,7 @@ void kit_split_begin(cui_ctx *ui, const kit_split_opts *o, kit_split_info *info)
             slots[s].lo = fminf(slots[s].lo, e); slots[s].hi = fmaxf(slots[s].hi, e);
         }
     }
-    if (i->floating && o->float_open && cui_mouse_clicked(ui, CUI_MOUSE_LEFT) && o->side.id) {   /* a click outside it: closed */
+    if (i->floating && o->float_open && cui_mouse_clicked(ui, CUI_MOUSE_LEFT) && o->side.id && !kit__over(ui)) {   /* a click outside it: closed (not one in a menu, a popover or a dialog, which may have come from it) */
         cui_rect r = cui_get_rect(ui, cui_make_id(ui, o->side.id));
         cui_vec2 m = cui_mouse_pos(ui);
         if (r.w > 0 && (m.x < r.x || m.x >= r.x + r.w || m.y < r.y || m.y >= r.y + r.h)) *o->float_open = false;

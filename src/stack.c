@@ -19,7 +19,7 @@ static void paint_head(cui_ctx *ui, cui_rect r, void *user) {
     if (h->hovered) cui_draw_rect(ui, (cui_rect){ band.x, band.y + 1, band.w, band.h - 2 }, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(p->hover));
     float cy = band.y + band.h / 2, ty = kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, band.y, band.h);
     float x = band.x + 8;
-    if (h->folds) { kit_icon_chevron(ui, band.x + 10, cy, 6, h->turn * 1.57079633f, kit_c(p->text_dim)); x = band.x + 20; }
+    if (h->folds) x = kit_level_chevron(ui, band, 0, h->turn);
     cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ x, ty }, kit_c(p->text_muted), h->name, -1);
     x += cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, h->name, -1).width + 10;
     char n[48];

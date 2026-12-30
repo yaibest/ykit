@@ -15,6 +15,7 @@ enum { KIT_TK_READ, KIT_TK_EDIT, KIT_TK_SEARCH, KIT_TK_EXECUTE, KIT_TK_FETCH, KI
 /* a row of 24 like the files tree's: chevron, the kind's icon (or a mark), the verb, what it works on muted */
 typedef struct {
     char verb[192], arg[192];   /* (a background task's row: its command in verb, as much as fits) */
+    float keep;             /* so much kept free at its right end, before the meta: for buttons the program lays over the row while it is hovered (nothing in it moves for them) */
     char meta[96];          /* at the right, dim: a sub-agent's tools, time, tokens */
     float flash;            /* 0..1: the row just gone to (a sub-agent's card from the list), tinted fading */
     int mark;               /* 0 waiting, 1 running, 2 done, 3 failed, 4 thought, 5 waiting for you */

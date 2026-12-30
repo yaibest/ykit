@@ -222,12 +222,12 @@ static void page_look(cui_ctx *ui, gallery *g) {
 
 /* ---- Rows ---- */
 
-typedef struct { char text[64]; bool selected, focused, hovered; float indent; } row_paint;
+typedef struct { char text[64]; bool selected, focused, hovered; int level; } row_paint;
 
 static void paint_row(cui_ctx *ui, cui_rect r, void *user) {
     const row_paint *w = user;
     kit_row_band(ui, r, w->selected, w->focused, w->hovered);
-    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ r.x + 22 + w->indent, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) },
+    cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT, (cui_vec2){ w->level ? kit_level_x(kit_band_of(r), w->level) : r.x + 22, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT, r.y, r.h) },
                   kit_c(kit_pal()->text), w->text, -1);
 }
 
@@ -246,35 +246,39 @@ static void paint_items(cui_ctx *ui, cui_rect r, void *user) {   /* kit_item_ban
     }
 }
 
-static void row(cui_ctx *ui, const char *id, const char *text, bool selected, bool focused, bool hovered, float indent) {
-    row_paint w = { "", selected, focused, hovered, indent };
+static void row(cui_ctx *ui, const char *id, const char *text, bool selected, bool focused, bool hovered, int level) {   /* level: how deep under a group, 0 under none */
+    row_paint w = { "", selected, focused, hovered, level };
     snprintf(w.text, sizeof w.text, "%s", text);
     kit_painted(ui, id, CUI_FILL, CUI_PX(KIT_TREE_ROW), paint_row, &w, sizeof w);
 }
 
+/* a group's header and its rows, `level` deep; `in`: what is under it after its own rows, so high */
+static float rows_group(cui_ctx *ui, gallery *g, int k, int level, float in) {
+    const int n = k ? 3 : 6;
+    char count[8];
+    float fold;
+    snprintf(count, sizeof count, "%d", n);
+    if (kit_group(ui, "g-group", g->fold[k], &fold, .title = k ? G(rows_other) : G(rows_group), .count = count, .count_pill = k == 1, .box = KIT_NO_BOX, .level = level) == KIT_HIT_ROW)
+        g->fold[k] = !g->fold[k];
+    if (kit_fold_begin(ui, fold, g->fold[k], (float)n * KIT_TREE_ROW + in)) {   /* (end only after a begin that was true) */
+        for (int i = 0; i < n; i++) {
+            cui_push_id_int(ui, i);
+            row(ui, "g-row", GF(rows_row, KIT_TN("n", i + 1)), k == 0 && i == 1, true, false, level + 1);
+            cui_pop_id(ui);
+        }
+        if (k == 0) {   /* one that folds in one that folds: a level further in */
+            cui_push_id(ui, "in");
+            g->fold_in = rows_group(ui, g, 1, level + 1, 0);
+            cui_pop_id(ui);
+        }
+        kit_fold_end(ui);
+    }
+    return KIT_TREE_ROW + fold * (float)n * KIT_TREE_ROW;
+}
+
 static void page_rows(cui_ctx *ui, gallery *g) {
     DEMO(ui, G(rows_group)) {
-        cui_column(ui, .width = CUI_FILL) {
-            for (int k = 0; k < 2; k++) {
-                cui_push_id_int(ui, k);
-                float fold;
-                char count[8];
-                snprintf(count, sizeof count, "%d", k ? 3 : 6);
-                if (kit_group(ui, "g-group", g->fold[k], &fold, .title = k ? G(rows_other) : G(rows_group), .count = count, .count_pill = k == 1,
-                              .box = KIT_NO_BOX)
-                    == KIT_HIT_ROW) g->fold[k] = !g->fold[k];
-                int n = k ? 3 : 6;
-                if (kit_fold_begin(ui, fold, g->fold[k], (float)n * KIT_TREE_ROW)) {   /* (end only after a begin that was true) */
-                    for (int i = 0; i < n; i++) {
-                        cui_push_id_int(ui, i);
-                        row(ui, "g-row", GF(rows_row, KIT_TN("n", i + 1)), k == 0 && i == 1, true, false, KIT_CHILD_INDENT);
-                        cui_pop_id(ui);
-                    }
-                    kit_fold_end(ui);
-                }
-                cui_pop_id(ui);
-            }
-        }
+        cui_column(ui, .width = CUI_FILL) rows_group(ui, g, 0, 0, g->fold_in);
     }
     DEMO(ui, G(rows_states)) {
         row(ui, "g-s0", G(row_plain), false, true, false, 0);

@@ -33,7 +33,7 @@ void kit_text_ex(cui_ctx *ui, const char *text, const kit_text_opts *o) {
 
 bool kit_menu_begin_ex(cui_ctx *ui, const char *id, const kit_menu_opts *o) {
     if (o->anchor.w > 0) cui_popover_anchor(ui, id, o->anchor);
-    return cui_popover_begin(ui, id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .menu = true, .motion = o->motion, .max_height = o->max_height });
+    return kit__over_shown(ui, cui_popover_begin(ui, id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .menu = true, .motion = o->motion, .max_height = o->max_height }));
 }
 
 void kit_menu_end(cui_ctx *ui) { cui_popover_end(ui); }
@@ -49,10 +49,15 @@ bool kit_dropdown_begin_ex(cui_ctx *ui, const char *id, const kit_dropdown_opts 
                                    .tooltip = o->tip);
     cui_pop_id(ui);
     if (clicked) cui_popover_toggle(ui, menu_id);
-    return cui_popover_begin(ui, menu_id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .menu = true });
+    return kit__over_shown(ui, cui_popover_begin(ui, menu_id, &(cui_popover_opts){ .placement = o->placement, .width = o->width, .menu = true }));
 }
 
-bool kit_context_menu_begin(cui_ctx *ui, const char *id) { return cui_context_menu_begin(ui, id); }
+/* what stands over the page: which frame the last of it was open in (one window's at a time: another context's frames are its own) */
+static struct { const cui_ctx *ui; uint64_t frame; } over;
+bool kit__over_shown(cui_ctx *ui, bool open) { if (open) { over.ui = ui; over.frame = cui_frame_count(ui); } return open; }
+bool kit__over(cui_ctx *ui) { return over.ui == ui && over.frame + 1 >= cui_frame_count(ui); }
+
+bool kit_context_menu_begin(cui_ctx *ui, const char *id) { return kit__over_shown(ui, cui_context_menu_begin(ui, id)); }
 
 typedef struct { char brand[64]; } menu_mark;
 
@@ -261,7 +266,7 @@ bool kit_icon_button_on(cui_ctx *ui, const char *icon, const char *tip, bool ena
     cui_push_disabled(ui, !enabled);
     bool r = cui_icon_button(ui, icon, .variant = CUI_BUTTON_GHOST, .size = CUI_SIZE_SM, .tooltip = tip);
     cui_pop_disabled(ui);
-    return r && enabled;
+    return (r || (enabled && kit__test_pressed(NULL, tip))) && enabled;
 }
 
 /* ---- lists and rich views ---- */

@@ -42,13 +42,13 @@ void kit_tool_row_paint(cui_ctx *ui, cui_rect r, void *user) {
     const kit_palette *p = kit_pal();
     if (w->flash > 0) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(kit_alpha(p->accent_fill, 0.22f * w->flash)));
     if (w->hovered) cui_draw_rect(ui, r, CUI_CORNERS(KIT_RADIUS_ROW), kit_c(p->hover));
-    float cy = r.y + r.h / 2, x = r.x + 6, right = r.x + r.w - 8;
+    float cy = r.y + r.h / 2, x = r.x + 6, right = r.x + r.w - 8 - w->keep;
     if (w->meta[0]) {   /* the right end first: the text is clipped before it */
         float mw = cui_measure_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, w->meta, -1).width;
         cui_draw_text(ui, CUI_FONT_BODY, KIT_FONT_SMALL, (cui_vec2){ right - mw, kit_text_top(ui, CUI_FONT_BODY, KIT_FONT_SMALL, r.y, r.h) }, kit_c(w->meta_warn ? p->warning : p->text_dim), w->meta, -1);
         right -= mw + 12;
     }
-    if (w->chevron) kit_icon_chevron(ui, x + 4, cy, 6, w->angle, kit_c(p->text_dim));
+    if (w->chevron) kit_icon_chevron(ui, r.x + KIT_LEVEL_CHEVRON, cy, 6, w->angle, kit_c(p->text_dim));
     x += 14;
     cui_color ink = kit_c(w->mark == 3 ? p->error : w->mark == 5 ? p->warning : p->text_muted);   /* the icon says the state by its color */
     if (w->av.on) kit_paint_avatar(ui, &w->av, x + 6, cy, 14);

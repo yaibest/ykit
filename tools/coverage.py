@@ -32,6 +32,7 @@ NOT_PARTS = {
     # sizes worked out, a part's state: what a program asks while it lays its own things out
     "kit_card_body_guess": "a height before measuring", "kit_loader_width": "a loader's width", "kit_split_now": "the split being built",
     "kit_slot_nearest": "the Dock's drag math", "kit_slot_x_at": "the Dock's drag math", "kit_hovering": "a painted part's hover",
+    "kit_level_chevron": "drawn by a program's own header; kit_group and the tree show it",
     "kit_tile_forget": "a project gone (its animations)",
 }
 

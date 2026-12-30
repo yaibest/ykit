@@ -2,7 +2,7 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
-## 0.33.0 (2026-12-30)
+## 0.34.0 (2026-12-30)
 
 Needs the CUI whose fields, menus and dialogs take their surface from the theme (`cui_theme.field`, `cui_key_take`).
 
@@ -23,6 +23,20 @@ Needs the CUI whose fields, menus and dialogs take their surface from the theme 
 - A project's tile in a menu's row (`kit_menu_item_opts.tile`). A menu higher than sixteen rows (`kit_menu_opts.max_height`).
 - Pictures: every page with a menu, a field or an overlay looks different (Menus, Overlays, Fields, Controls, Settings,
   Agent, Layout); the others as before.
+
+## 0.33.0 (2026-12-30)
+
+- **Levels** (`kit_band_of`, `kit_level_x`, `kit_level_chevron`, `KIT_LEVEL_*`): where the chevron and the content of a row
+  stand in anything that folds, one place for the files' tree, a group's header, a stack's section, a tool row and a
+  program's own headers. The chevron is inside what lights up under the pointer; what folds in what folds is
+  `KIT_CHILD_INDENT` further in, chevron and all.
+- **Changed**: `kit_group` takes `level` and `flush` (its band the row's whole width) in place of `chevron_x` and `box_x`.
+  A group's chevron and title stand 4 px further left (18 and 28 from the row's left, where the files' tree has them),
+  a check box 2 and the title after it 5.
+- `kit_tool_row.keep`: room kept free at a row's end for buttons laid over it while it is hovered, so that nothing moves.
+- Fixed: a part of a split that floats (`float_open`) was closed by a click in a menu, a popover or a dialog opened from it.
+- A split remembers 24 dividers (8): past eight the next one could not be dragged.
+- `kit_icon_button_on` answers `kit_test_press`, as the other icon buttons do.
 
 ## 0.32.0 (2026-12-28)
 

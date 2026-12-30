@@ -36,6 +36,20 @@
  * further right than the header's, their band where the header's is (the files tree's indent) */
 #define KIT_CHILD_INDENT 16.0f
 
+/* Levels: where the parts of a row stand in anything that folds, so that what is under what is seen at once and the same
+ * everywhere (the files' tree, a group's header and its rows, a program's own headers). Measured from the band's left (what
+ * lights up under the pointer): the chevron's middle, inside it, and after it the content: an icon (KIT_LEVEL_ICON
+ * wide with its gap), or the text. Each level is KIT_CHILD_INDENT further in; a row with no chevron keeps its place, so
+ * its content is under its siblings'. */
+#define KIT_ROW_INSET 8.0f       /* a row's band in a card (kit_row_band): so far in from the row's ends */
+#define KIT_LEVEL_CHEVRON 10.0f
+#define KIT_LEVEL_CONTENT 20.0f
+#define KIT_LEVEL_ICON 20.0f
+#define KIT_LEVEL_PAD(level) (KIT_LEVEL_CONTENT + KIT_CHILD_INDENT * (float)(level))   /* the content's from the band's left (a padding, for what is laid out) */
+cui_rect kit_band_of(cui_rect row);                    /* the band of a card's row */
+float kit_level_x(cui_rect band, int level);           /* where a row's content starts */
+float kit_level_chevron(cui_ctx *ui, cui_rect band, int level, float turn);   /* a header's chevron (turn: 0 closed .. 1 open), drawn; where its content starts */
+
 /* The one look of an item (a list's row, a picker's row, a menu's item; look.c gives menus the same):
  * - hovered, or a menu's current item (the pointer and the keys share it): the hover tint
  * - selected, the current one of its list (the tree's file, the shown thread, the picker's row the
@@ -73,7 +87,8 @@ typedef struct kit_group_opts {
     int _;
     const char *title, *count;
     int box;                     /* KIT_NO_BOX (2) none */
-    float chevron_x, box_x;      /* from the row's left: the chevron's center, the box's center (0: 22, 37) */
+    int level;                   /* how deep it is: 0 the outermost (kit_level_x) */
+    bool flush;                  /* its band the row's whole width (a list in a box of its own, a dialog), else in from its ends (a card's) */
     bool count_pill;             /* the count in a pill (the branch card's), else dim text */
     bool muted_title;            /* the title in the dim color (the branch card's), else muted */
     float height;                /* 0: KIT_TREE_ROW */
