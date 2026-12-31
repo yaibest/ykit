@@ -24,7 +24,11 @@
 #define TERM_NOTE_BODY_MAX 1000
 #define TERM_NOTE_EVERY 3.0         /* seconds: at most one notification a terminal this often; the others dropped */
 
+#define TERM_LINK_MAX 2048          /* a web address in it: a longer one is not opened */
+
 typedef struct { uint32_t id; uint64_t generation; cui_texture tex; } term_tex;
+/* a web address in view: its cells, counted from the first of row on (a wrapped one goes on in the rows after) */
+typedef struct { bool on; int row, from, to; char url[TERM_LINK_MAX + 1]; } term_link;
 
 struct kit_term {
     kit_term_host host;
@@ -72,6 +76,7 @@ struct kit_term {
     double next_tick;          /* while dragged past the top or bottom: when to scroll another row */
     int drawn_cursor_cells;    /* the self test's: cells the cursor covered last paint (2 on a wide character), 0 none */
     int drawn_preedit_cols;    /* the self test's: columns of the composition drawn last paint, 0 none */
+    term_link link, menu_link; /* under the pointer with ⌘ held; where the menu was opened */
     cui_rect rect;             /* the canvas last frame */
     float cw, ch;              /* its cell last frame */
 };
@@ -410,6 +415,80 @@ static void selection_input(cui_ctx *ui, ui_term *x, cui_id id) {
         ghostty_selection_gesture_get(x->gesture, x->term, GHOSTTY_SELECTION_GESTURE_DATA_AUTOSCROLL, &dir);
         if (dir != GHOSTTY_SELECTION_GESTURE_AUTOSCROLL_NONE) { x->next_tick = now + AUTOSCROLL_EVERY; cui_request_wakeup(ui, (float)AUTOSCROLL_EVERY); }
     }
+}
+
+/* ---- web addresses in it ---- */
+
+static bool web(const char *s, size_t n) { return (n > 7 && !strncmp(s, "http://", 7)) || (n > 8 && !strncmp(s, "https://", 8)); }
+
+/* the address its program linked the cell to (OSC 8), "" none or no web address */
+static bool linked(ui_term *x, int col, int row, char url[TERM_LINK_MAX + 1]) {
+    GhosttyGridRef ref;
+    GhosttyPoint pt = { .tag = GHOSTTY_POINT_TAG_VIEWPORT, .value = { .coordinate = { (uint16_t)col, (uint32_t)row } } };
+    size_t n = 0;
+    if (ghostty_terminal_grid_ref(x->term, pt, &ref) != GHOSTTY_SUCCESS || ghostty_grid_ref_hyperlink_uri(&ref, (uint8_t *)url, TERM_LINK_MAX, &n) != GHOSTTY_SUCCESS) n = 0;
+    url[n] = 0;
+    for (size_t i = 0; i < n; i++) if ((unsigned char)url[i] <= ' ' || url[i] == 127) return false;   /* (none has one: what is shown would not be what is opened) */
+    return web(url, n);
+}
+
+/* the one at a point of the window, from the rows as last drawn; a line the terminal wrapped is read as one */
+static bool link_at(ui_term *x, cui_vec2 m, term_link *l) {
+    l->on = false;
+    if (x->rect.w <= 0 || x->cw <= 0 || x->ch <= 0 || !x->cols) return false;
+    int col = (int)floorf((m.x - x->rect.x - TERM_PAD) / x->cw), row = (int)floorf((m.y - x->rect.y - TERM_PAD / 2) / x->ch);
+    if (col < 0 || col >= x->cols || row < 0 || row >= x->rows) return false;
+    if (linked(x, col, row, l->url)) {
+        char other[TERM_LINK_MAX + 1];
+        l->row = row;
+        for (l->from = col; l->from > 0 && linked(x, l->from - 1, row, other) && !strcmp(other, l->url);) l->from--;
+        for (l->to = col + 1; l->to < x->cols && linked(x, l->to, row, other) && !strcmp(other, l->url);) l->to++;
+        return l->on = true;
+    }
+    char text[TERM_LINK_MAX * 2];   /* a byte a cell; what is not ASCII is 0x80 */
+    int n = 0, first = 0, at = -1;
+    if (ghostty_render_state_get(x->rs, GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR, &x->it) != GHOSTTY_SUCCESS) return false;
+    for (int r = 0; ghostty_render_state_row_iterator_next(x->it); r++) {
+        GhosttyRow raw;
+        bool wraps = false;
+        if (ghostty_render_state_row_get(x->it, GHOSTTY_RENDER_STATE_ROW_DATA_RAW, &raw) == GHOSTTY_SUCCESS) ghostty_row_get(raw, GHOSTTY_ROW_DATA_WRAP, &wraps);
+        if (r > row && n + x->cols > (int)sizeof text) break;
+        if (r < row && n + 2 * x->cols > (int)sizeof text) { n = 0; first = r; }   /* (a line longer than is read: from here) */
+        if (r == row) at = n + col;
+        int end = n + x->cols;
+        if (ghostty_render_state_row_get(x->it, GHOSTTY_RENDER_STATE_ROW_DATA_CELLS, &x->cells) == GHOSTTY_SUCCESS)
+            while (n < end && ghostty_render_state_row_cells_next(x->cells)) {
+                uint32_t len = 0, cps[8] = { ' ' };
+                ghostty_render_state_row_cells_get(x->cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_LEN, &len);
+                GhosttyCodepointBuffer gb = { .ptr = cps, .cap = 8 };
+                if (len) ghostty_render_state_row_cells_get(x->cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_BUF, &gb);
+                text[n++] = (char)(cps[0] < 0x80 ? cps[0] : 0x80);
+            }
+        while (n < end) text[n++] = ' ';
+        if (wraps) continue;
+        if (r >= row) break;
+        n = 0;
+        first = r + 1;
+    }
+    int from, to;
+    if (at < 0 || !kit_term_url_at(text, n, at, &from, &to) || to - from > TERM_LINK_MAX) return false;
+    memcpy(l->url, text + from, (size_t)(to - from));
+    l->url[to - from] = 0;
+    l->row = first;
+    l->from = from;
+    l->to = to;
+    return l->on = true;
+}
+
+/* ⌘ held over one: marked, a click opens it (true: the click is taken). A right click: the menu's */
+static bool link_input(cui_ctx *ui, ui_term *x, cui_id id) {
+    bool over = x->host.link && cui_hovered_id(ui) == id;
+    if (over && cui_mouse_clicked(ui, CUI_MOUSE_RIGHT)) link_at(x, cui_mouse_pos(ui), &x->menu_link);
+    x->link.on = false;
+    if (!over || !(cui_key_mods(ui) & CUI_MOD_PRIMARY) || x->selecting || x->mouse_btn) return false;
+    if (!link_at(x, cui_mouse_pos(ui), &x->link) || !cui_mouse_clicked(ui, CUI_MOUSE_LEFT)) return false;
+    x->host.link(x->host.u, x->link.url);
+    return true;
 }
 
 /* self test: a text in the rows in view (ASCII), the window point of a cell, what is selected */
@@ -884,6 +963,11 @@ static void paint_term(cui_ctx *ui, cui_rect r, void *user) {
         const term_image *im = &p->images[i];
         cui_draw_image(ui, im->tex, (cui_rect){ ox + im->r.x, oy + im->r.y, im->r.w, im->r.h }, im->uv, CUI_CORNERS(0), (cui_color){ 255, 255, 255, 255 });
     }
+    for (int i = x->link.from; x->link.on && i < x->link.to;) {   /* the address ⌘ and a click open */
+        int row = x->link.row + i / x->cols, c = i % x->cols, to = c + x->link.to - i < x->cols ? c + x->link.to - i : x->cols;
+        cui_draw_rect(ui, (cui_rect){ ox + (float)c * p->cw, oy + (float)(row + 1) * p->ch - 2, (float)(to - c) * p->cw, 1 }, CUI_CORNERS(0), kit_c(pal->accent));
+        i += to - c;
+    }
     x->drawn_cursor_cells = x->drawn_preedit_cols = 0;
     if (has_cur && p->focused && p->preedit_len)   /* composing: the composition where the text will go, in place of the cursor */
         paint_preedit(ui, p, ox, oy + (float)cur_row * p->ch, cur_col, colors);
@@ -1052,7 +1136,8 @@ void kit_term_view(cui_ctx *ui, kit_term *x, float height, const kit_term_look *
         GhosttyTerminalScrollViewport sv = { .tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA, .value = { .delta = (intptr_t)(-wheel.y * 3) } };
         ghostty_terminal_scroll_viewport(x->term, sv);
     }
-    if (!mouse_to_program(ui, x, id)) selection_input(ui, x, id);
+    if (link_input(ui, x, id)) {}   /* (the press is its) */
+    else if (!mouse_to_program(ui, x, id)) selection_input(ui, x, id);
     else if (x->selecting) x->selecting = false;   /* the program took the pointer mid-drag: the selection stops there */
     ghostty_render_state_update(x->rs, x->term);   /* also before it starts (its colors, not black) and after it ends (its output) */
     term_paint p = { x, id, cw, ch, m.ascent, focused, NULL, 0, 0, look->face, look->size, look->starting, { 0 }, 0, 0 };
@@ -1080,7 +1165,7 @@ void kit_term_view(cui_ctx *ui, kit_term *x, float height, const kit_term_look *
     cui_canvas_result r = cui_canvas_ex(ui, "term", CUI_FILL, CUI_FILL, paint_term, &p, sizeof p,
                                         &(cui_canvas_opts){ .focusable = true, .component_input = true });
     if (r.pressed || x->want_focus) { cui_request_component_focus(ui, id); x->want_focus = false; }   /* on the press: a drag selects in a focused terminal */
-    if (r.hovered) cui_set_cursor(ui, CUI_CURSOR_TEXT);
+    if (r.hovered) cui_set_cursor(ui, x->link.on ? CUI_CURSOR_HAND : CUI_CURSOR_TEXT);
     if (focused && x->started && r.rect.w > 0) {   /* the input method's candidate window goes under the cursor (each frame: CUI's contract) */
         GhosttyRenderStateCursor cur = GHOSTTY_INIT_SIZED(GhosttyRenderStateCursor);
         if (ghostty_render_state_get(x->rs, GHOSTTY_RENDER_STATE_DATA_CURSOR, &cur) == GHOSTTY_SUCCESS && cur.viewport_has_value) {
@@ -1098,6 +1183,10 @@ void kit_term_view(cui_ctx *ui, kit_term *x, float height, const kit_term_look *
     x->ch = ch;
     kit_context_menu(ui, "term-menu") {
         bool any = has_selection(x);
+        if (look->open_link && x->menu_link.on) {
+            if (kit_menu_item(ui, look->open_link)) x->host.link(x->host.u, x->menu_link.url);
+            kit_menu_separator(ui);
+        }
         /* (off macOS the terminal's keys are its own, input_hook's: not the program's Ctrl+C, Ctrl+V, Ctrl+A) */
         if (kit_menu_item(ui, look->copy, .keys = look->copy_keys, .shortcut = own_keys(look->copy_keys, OWN_COPY), .disabled = !any)) copy_selection(x, ui);
         if (kit_menu_item(ui, look->paste, .keys = look->paste_keys, .shortcut = own_keys(look->paste_keys, "Ctrl+Shift+V"), .disabled = !x->started)) { clear_selection(x); paste(x, ui); }

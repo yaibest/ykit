@@ -35,6 +35,10 @@ typedef struct {
     void (*translate)(void *u, cui_ctx *ui, const char *text, size_t n, cui_rect at);   /* NULL: no translating */
     /* the person pastes text ("" none): true when the program sees to it (asks first, then kit_term_paste); NULL: pasted */
     bool (*paste)(void *u, const char *text);
+    /* the person opens a web address in it (http, https): one of its text, or one its program linked (OSC 8). ⌘ (Ctrl off
+     * macOS) held, the one under the pointer is underlined and a click opens it, also where the program tracks the mouse;
+     * the menu's look.open_link does too. NULL: no addresses */
+    void (*link)(void *u, const char *url);
 } kit_term_host;
 
 /* how it looks this frame and what its menu says (the program's words and keys: kit_menu_item's .keys; off macOS the
@@ -45,6 +49,7 @@ typedef struct {
     const char *starting;                 /* said while it started and nothing came yet; NULL: YKit's ("Starting…") */
     bool focus_unfocused_window;          /* focused even while the window is not (a hidden test window) */
     const char *copy, *paste, *translate, *select_all;   /* translate NULL: no such item */
+    const char *open_link;                /* on an address (kit_term_host.link); NULL: no such item */
     int copy_keys, paste_keys, translate_keys, select_all_keys;
     void (*ended)(cui_ctx *ui, void *u);  /* once its program ended: the program's row under it (kit_term_restart) */
     void *ended_u;
@@ -67,6 +72,8 @@ bool kit_term_focused(const kit_term *t);   /* had the keyboard last frame */
 void kit_term_focus(kit_term *t);           /* takes it on the next frame */
 const char *kit_term_title(const kit_term *t);   /* its program's (OSC 0 / 2), "" none */
 bool kit_term_bell(const kit_term *t);      /* rung, or a notification, while nobody looked; until it has the keyboard */
+/* the web address at byte at of a text of n bytes: from *from to before *to; false: none there */
+bool kit_term_url_at(const char *text, int n, int at, int *from, int *to);
 /* for tests and benches */
 void kit_term_counts(const kit_term *t, unsigned long *titles, unsigned long *bells, unsigned long *notes);
 void kit_term_size(const kit_term *t, int *cols, int *rows, unsigned long *claims);

@@ -1,6 +1,7 @@
 /* Parts driven as a person drives them, a frame at a time: the pointer and the keys go in through CUI's input. */
 #include <ykit/kit.h>
 #include <ykit/look.h>
+#include <ykit/term.h>
 #include <cui/cui.h>
 #include <cui/cui_render.h>
 #include <stdio.h>
@@ -400,6 +401,29 @@ static void test_hex(void) {
     CHECK(hex_n == 1 && hex_sel.start > 0);
 }
 
+/* where a web address is in a terminal's text (ykit/term.h) */
+static void test_urls(void) {
+    static const struct { const char *text, *at, *want; } L[] = {   /* (at: where the pointer is, the first place of it) */
+        { "  Local:   http://localhost:3000/", "local", "http://localhost:3000/" },
+        { "open http://localhost:3000.", "3000", "http://localhost:3000" },
+        { "\xef\xbc\x88http://127.0.0.1:8080/a?b=c&d=%20#e\xef\xbc\x8c\xe6\x89\x93\xe5\xbc\x80", "127", "http://127.0.0.1:8080/a?b=c&d=%20#e" },
+        { "(see https://a.b/w_(x))", "a.b", "https://a.b/w_(x)" },
+        { "**https://a.b/c**", "a.b", "https://a.b/c" },
+        { "[x](http://[::1]:5173/)", "::1", "http://[::1]:5173/" },
+        { "http://a/?u=https://b/", "b/", "http://a/?u=https://b/" },
+        { "HTTPS://A.B", "A.B", "HTTPS://A.B" },
+        { "url:http://a", "http", "http://a" },
+        { "xhttp://a", "a", NULL }, { "http://", "http", NULL }, { "http://.", "http", NULL }, { "localhost:3000", "3000", NULL },
+        { "file:///etc/passwd", "etc", NULL }, { "http://a b", "b", NULL }, { "\"http://a\"", "\"", NULL }, { "end http://a.", ".", NULL },
+    };
+    for (size_t i = 0; i < sizeof L / sizeof *L; i++) {
+        const char *at = strstr(L[i].text, L[i].at);
+        int from = 0, to = 0;
+        bool r = kit_term_url_at(L[i].text, (int)strlen(L[i].text), (int)(at - L[i].text), &from, &to);
+        CHECK(L[i].want ? r && to - from == (int)strlen(L[i].want) && !memcmp(L[i].text + from, L[i].want, (size_t)(to - from)) : !r);
+    }
+}
+
 int main(void) {
     cui_sw_renderer *sw = cui_sw_create();
     ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -415,6 +439,7 @@ int main(void) {
     test_compare();
     test_commits();
     test_hex();
+    test_urls();
     cui_destroy(ui);
     cui_sw_destroy(sw);
     printf("%s: controls\n", fails ? "FAIL" : "ok");

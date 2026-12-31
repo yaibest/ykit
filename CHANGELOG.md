@@ -2,6 +2,13 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.35.0 (2026-12-31)
+
+- **Web addresses in a terminal** (`kit_term_host.link`): with ⌘ held (Ctrl off macOS) the one under the pointer is
+  underlined and a click opens it; also from the menu (`kit_term_look.open_link`). One of its text, over the rows the
+  terminal wrapped it on, or one its program linked (OSC 8). Without `link` nothing changes. `kit_term_url_at`: where the
+  address is in a text.
+
 ## 0.34.0 (2026-12-30)
 
 Needs the CUI whose fields, menus and dialogs take their surface from the theme (`cui_theme.field`, `cui_key_take`).
