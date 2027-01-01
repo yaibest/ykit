@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.35.1 (2027-01-02)
+
+- **A `kit_dialog` block left by a `return`** no longer takes the padding and the scroll from every dialog after it: the
+  depth of open dialogs starts again with each frame. Leaving the block that way is still wrong (its end is not run).
+
 ## 0.35.0 (2026-12-31)
 
 - **Web addresses in a terminal** (`kit_term_host.link`): with ⌘ held (Ctrl off macOS) the one under the pointer is

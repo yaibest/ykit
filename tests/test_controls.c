@@ -424,6 +424,35 @@ static void test_urls(void) {
     }
 }
 
+/* ---- a dialog's block left by a return: the frames after it as if it had not been ---- */
+
+static bool dialog_open = true, leaves;
+static cui_rect in_it;   /* (asked where it is built: under the dialog's own ids) */
+
+static void dialog_page(void) {
+    kit_dialog(ui, "Left", &dialog_open, .size = KIT_DIALOG_FORM) {
+        cui_box(ui, .id = "in-it", .width = CUI_FILL, .height = CUI_PX(20)) {}
+        in_it = cui_get_rect(ui, cui_make_id(ui, "in-it"));
+        if (leaves) return;
+        kit_dialog_footer(ui) kit_button(ui, "ok", "OK", KIT_BUTTON_PRIMARY, true);
+    }
+}
+
+static void test_left_dialog(void) {
+    build = dialog_page;
+    settle();
+    cui_rect before = in_it;
+    CHECK(before.w > 0);
+    leaves = true;
+    settle();
+    leaves = false;
+    settle();
+    cui_rect after = in_it;
+    CHECK(after.w == before.w && after.x == before.x);   /* (its sides' padding is still there) */
+    dialog_open = false;
+    settle();
+}
+
 int main(void) {
     cui_sw_renderer *sw = cui_sw_create();
     ui = cui_create(&(cui_ctx_desc){ .renderer = cui_sw_iface(sw) });
@@ -432,6 +461,7 @@ int main(void) {
     cui_input_focus(ui, true);
     test_confirm();
     test_when();
+    test_left_dialog();
     cui_set_platform(ui, &(cui_platform_iface){ .get_clipboard = clip_get });
     test_pairs();
     test_reveal();

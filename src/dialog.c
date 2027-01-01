@@ -28,6 +28,8 @@ typedef struct {
 } frame;
 static frame F[DEPTH];
 static int depth;
+static cui_ctx *whose;           /* the window and its frame the depth is of: a block left by a return (kit_dialog) ends with them */
+static uint64_t when;
 static int answers;              /* inside the answers of a dialog or a confirm: its buttons are the dialogs' (kit__answers) */
 
 bool kit__answers(void) { return answers > 0; }
@@ -84,6 +86,7 @@ bool kit_dialog_begin_ex(cui_ctx *ui, const char *title, bool *open, const kit_d
     float w = o->width > 0 ? o->width : SIZES[size].w, h = o->width > 0 ? -1 : SIZES[size].h;
     cui_modal_opts m = panel(w, h);
     if (!kit__over_shown(ui, cui_modal_begin(ui, title, open, &m))) return false;
+    if (whose != ui || when != cui_frame_count(ui)) { whose = ui; when = cui_frame_count(ui); depth = answers = 0; }
     frame *f = depth < DEPTH ? &F[depth] : NULL;
     depth++;
     kit_dialog_head(ui, title, o->description, open);
