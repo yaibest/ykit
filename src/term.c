@@ -625,9 +625,11 @@ void kit_term_paste(kit_term *x, const char *text) { if (x->started) paste_text(
 
 #ifdef _WIN32
 #define OWN_COPY "Ctrl+C"
+#define OWN_PASTE "Ctrl+V"
 static bool g_copied;   /* Ctrl+C copied, and is not up yet */
 #else
 #define OWN_COPY "Ctrl+Shift+C"
+#define OWN_PASTE "Ctrl+Shift+V"
 #endif
 /* the menu's text for one of the terminal's own keys; NULL: the program's (macOS, or a program that shows none) */
 static const char *own_keys(int program, const char *own) {
@@ -653,7 +655,8 @@ static bool input_hook(cui_ctx *ui, const cui_input_event *e, void *user) {
         if (!e->down) return false;
         /* the clipboard: ⌘C ⌘V ⌘A on macOS; elsewhere Ctrl+Shift+C/V/A (Ctrl+C is the shell's). On Windows Ctrl+C copies
          * too while something is selected, as in Windows Terminal: the selection goes with it, so the next one is the
-         * shell's. Held down it repeats: that is still the copy, not an interrupt */
+         * shell's. Held down it repeats: that is still the copy, not an interrupt. Ctrl+V pastes there too: sent on as ^V,
+         * a shell of this computer reads the clipboard itself (PSReadLine), one of another computer reads that one's */
 #ifdef __APPLE__
         bool clip_mods = (e->mods & (CUI_MOD_SUPER | CUI_MOD_CTRL | CUI_MOD_ALT)) == CUI_MOD_SUPER;
 #else
@@ -665,6 +668,7 @@ static bool input_hook(cui_ctx *ui, const cui_input_event *e, void *user) {
             if (g_copied) return true;
             if (copy_selection(x, ui)) { clear_selection(x); g_copied = true; return true; }
         }
+        if (held == CUI_MOD_CTRL && e->key == CUI_KEY_V) { clear_selection(x); paste(x, ui); return true; }
 #endif
         if (clip_mods) {
             if (e->key == CUI_KEY_V) { clear_selection(x); paste(x, ui); return true; }
@@ -1189,7 +1193,7 @@ void kit_term_view(cui_ctx *ui, kit_term *x, float height, const kit_term_look *
         }
         /* (off macOS the terminal's keys are its own, input_hook's: not the program's Ctrl+C, Ctrl+V, Ctrl+A) */
         if (kit_menu_item(ui, look->copy, .keys = look->copy_keys, .shortcut = own_keys(look->copy_keys, OWN_COPY), .disabled = !any)) copy_selection(x, ui);
-        if (kit_menu_item(ui, look->paste, .keys = look->paste_keys, .shortcut = own_keys(look->paste_keys, "Ctrl+Shift+V"), .disabled = !x->started)) { clear_selection(x); paste(x, ui); }
+        if (kit_menu_item(ui, look->paste, .keys = look->paste_keys, .shortcut = own_keys(look->paste_keys, OWN_PASTE), .disabled = !x->started)) { clear_selection(x); paste(x, ui); }
         if (look->translate && kit_menu_item(ui, look->translate, .keys = look->translate_keys, .disabled = !any)) translate_selection(x, ui);
         kit_menu_separator(ui);
         if (kit_menu_item(ui, look->select_all, .keys = look->select_all_keys, .shortcut = own_keys(look->select_all_keys, "Ctrl+Shift+A"))) select_all(x);

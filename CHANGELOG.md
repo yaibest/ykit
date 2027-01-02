@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.35.2 (2027-01-02)
+
+- **Ctrl+V pastes in a terminal on Windows**, as in Windows Terminal (Ctrl+Shift+V still does): it went to the shell as ^V,
+  and the shell of another computer then read that computer's clipboard, not this one's. The menu says Ctrl+V there.
+
 ## 0.35.1 (2027-01-02)
 
 - **A `kit_dialog` block left by a `return`** no longer takes the padding and the scroll from every dialog after it: the
